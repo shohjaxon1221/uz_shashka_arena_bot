@@ -461,6 +461,7 @@
       try { tg.ready(); tg.expand(); } catch (e) {}
     }
     const BOT_USERNAME = (window.__BOT_USERNAME__ || new URLSearchParams(location.search).get('bot') || "uz_shashka_arena_bot").replace(/^@/, '');
+    const APP_SHORT_NAME = (window.__APP_SHORT_NAME__ || '').replace(/^\//, '');
 
     function haptic(type) {
       if (!tg || !tg.HapticFeedback) return;
@@ -1460,7 +1461,7 @@
     }
 
     function getTelegramInviteLink(code) {
-      return `https://t.me/${BOT_USERNAME}?start=${code}`;
+      return APP_SHORT_NAME ? `https://t.me/${BOT_USERNAME}/${APP_SHORT_NAME}?startapp=${code}` : `https://t.me/${BOT_USERNAME}?startapp=${code}`;
     }
 
     // --- WebSocket Multiplayer, Ping & Disconnect Timer ---

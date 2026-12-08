@@ -28,6 +28,13 @@ load_dotenv()
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://example.com").rstrip("/")
 BOT_USERNAME = os.getenv("BOT_USERNAME", "uz_shashka_arena_bot").lstrip("@")
+APP_SHORT_NAME = os.getenv("APP_SHORT_NAME", "").strip("/")
+
+
+def mini_app_link(room_code: str) -> str:
+    if APP_SHORT_NAME:
+        return f"https://t.me/{BOT_USERNAME}/{APP_SHORT_NAME}?startapp={room_code}"
+    return f"https://t.me/{BOT_USERNAME}?startapp={room_code}"
 PLAYERS_FILE = "players.json"
 
 
@@ -77,7 +84,7 @@ async def update_group_lobby_message(room_code: str, status_line: str):
     buttons = []
     if not lobby.get("black"):
         buttons.append([InlineKeyboardButton(text="⚫ Dushman bo'lib kirish (2-o'yinchi)", callback_data=f"join:{room_code}")])
-    buttons.append([InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?start={room_code}")])
+    buttons.append([InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=mini_app_link(room_code))])
     kb = InlineKeyboardMarkup(inline_keyboard=buttons)
     text = (
         f"♟️ <b>Guruh Shashka O'yini</b>\n"
@@ -103,7 +110,7 @@ async def cmd_start(message: Message):
     args = message.text.split(maxsplit=1)
     room_code = args[1].strip() if len(args) > 1 else gen_room_code()
     app_url = f"{WEBAPP_URL}/?room={room_code}&color=w&bot={BOT_USERNAME}"
-    share_link = f"https://t.me/{BOT_USERNAME}?start={room_code}"
+    share_link = mini_app_link(room_code)
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="♟️ Shashkani ochish", web_app=WebAppInfo(url=app_url))],
@@ -137,7 +144,7 @@ async def cmd_group_shashka(message: Message):
         reply_markup=InlineKeyboardMarkup(
             inline_keyboard=[
                 [InlineKeyboardButton(text="⚫ Dushman bo'lib kirish (2-o'yinchi)", callback_data=f"join:{room_code}")],
-                [InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?start={room_code}")],
+                [InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=mini_app_link(room_code))],
             ]
         ),
         parse_mode="HTML",
@@ -176,7 +183,7 @@ async def inline_challenge(query: InlineQuery):
     room_code = gen_room_code()
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="♟️ Qabul qilish va o'ynash", url=f"https://t.me/{BOT_USERNAME}?start={room_code}")]
+            [InlineKeyboardButton(text="♟️ Qabul qilish va o'ynash", url=mini_app_link(room_code))]
         ]
     )
     result = InlineQueryResultArticle(
@@ -231,7 +238,7 @@ app = FastAPI(lifespan=lifespan)
 async def serve_mini_app():
     with open("index.html", "r", encoding="utf-8") as f:
         html = f.read()
-    inject = f'<script>window.__BOT_USERNAME__ = "{BOT_USERNAME}";</script></head>'
+    inject = f'<script>window.__BOT_USERNAME__ = "{BOT_USERNAME}"; window.__APP_SHORT_NAME__ = "{APP_SHORT_NAME}";</script></head>'
     html = html.replace("</head>", inject, 1)
     return HTMLResponse(content=html)
 
