@@ -555,7 +555,9 @@
     let moveCount = 0;
     let gameOver = false;
     let history = [];
+    let lastMove = null;
     let botTimer = null;
+    ['touchstart', 'pointerdown', 'click'].forEach(ev => window.addEventListener(ev, ensureAudio, { once: true, passive: true }));
 
     // Online / Match / Timers
     let roomId = null;
@@ -625,6 +627,7 @@
       moveCount = 0;
       gameOver = false;
       history = [];
+      lastMove = null;
       whiteTime = 300;
       blackTime = 300;
       startClock();
@@ -755,9 +758,7 @@
       const res = applyMoveToBoard(board, move);
       board = res.board;
 
-      if (gameMode === 'online' && !isRemoteOrBot && ws && ws.readyState === 1) {
-        try { ws.send(JSON.stringify({ type: 'move', move, whiteTime, blackTime })); } catch (e) {}
-      }
+      lastMove = { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC };
 
       if (move.captured) {
         sfxCapture(); haptic('capture');
@@ -767,6 +768,15 @@
           selected = { r: move.toR, c: move.toC };
           validMoves = nextCaps;
           if (res.promoted) sfxKing();
+          if (gameMode === 'online' && !isRemoteOrBot && ws && ws.readyState === 1) {
+            try {
+              ws.send(JSON.stringify({
+                type: 'move',
+                move,
+                state: { board, turn, moveCount, whiteTime, blackTime, lastMove, gameOver }
+              }));
+            } catch (e) {}
+          }
           updateUI(); drawBoard();
           if (isRemoteOrBot && gameMode === 'bot') {
             botTimer = setTimeout(() => executeMove(chooseBestBotCapture(nextCaps), true), 340);
@@ -788,6 +798,15 @@
       if (nextMoves.length === 0) {
         endGame(turn === WHITE ? BLACK : WHITE, "Raqibda yurish qolmadi!");
         return;
+      }
+      if (gameMode === 'online' && !isRemoteOrBot && ws && ws.readyState === 1) {
+        try {
+          ws.send(JSON.stringify({
+            type: 'move',
+            move,
+            state: { board, turn, moveCount, whiteTime, blackTime, lastMove, gameOver }
+          }));
+        } catch (e) {}
       }
       updateUI(); drawBoard();
       if (gameMode === 'bot' && turn === BLACK && !gameOver) {
@@ -935,8 +954,14 @@
             ctx.fillText('ABCDEFGH'[c], (sc + 1) * cell - 3, (sr + 1) * cell - 2);
           }
 
+          if (lastMove && ((lastMove.fromR === r && lastMove.fromC === c) || (lastMove.toR === r && lastMove.toC === c))) {
+            ctx.fillStyle = (lastMove.toR === r && lastMove.toC === c)
+              ? 'rgba(250, 204, 21, 0.38)'
+              : 'rgba(250, 204, 21, 0.22)';
+            ctx.fillRect(sc * cell, sr * cell, cell, cell);
+          }
           if (selected && selected.r === r && selected.c === c) {
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.42)';
             ctx.fillRect(sc * cell, sr * cell, cell, cell);
           } else if (hasMandatoryCapture && allTurnMoves.some(m => m.fromR === r && m.fromC === c)) {
             ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
@@ -1178,8 +1203,11 @@
         myProfile.points = Math.max(0, myProfile.points - 20);
         saveLocalProfile();
       }
+      const winnerName = winner === 'draw'
+        ? 'Durrang'
+        : (iWon ? myProfile.name : oppProfile.name);
       if (gameMode === 'online' && ws && ws.readyState === 1) {
-        try { ws.send(JSON.stringify({ type: 'game_over', winner, reason })); } catch (e) {}
+        try { ws.send(JSON.stringify({ type: 'game_over', winner, winner_name: winnerName, reason })); } catch (e) {}
       }
 
       updateUI(); drawBoard();
@@ -1524,6 +1552,18 @@
               myColor = data.color;
               selected = null; lockedPiece = null; validMoves = [];
               updateUI(); drawBoard();
+            } else if (data.type === 'sync_state' && data.state) {
+              const st = data.state;
+              if (st.board) board = st.board;
+              if (st.turn) turn = st.turn;
+              if (typeof st.moveCount === 'number') moveCount = st.moveCount;
+              if (typeof st.whiteTime === 'number') whiteTime = st.whiteTime;
+              if (typeof st.blackTime === 'number') blackTime = st.blackTime;
+              if (st.lastMove) lastMove = st.lastMove;
+              if (typeof st.gameOver === 'boolean') gameOver = st.gameOver;
+              selected = null; lockedPiece = null; validMoves = [];
+              updateUI(); drawBoard();
+              showToast("O'yin avvalgi joyidan davom etdi!");
             } else if (data.type === 'pong' && data.t) {
               updatePingUI(Math.max(1, Date.now() - data.t));
             } else if (data.type === 'peer_joined') {
@@ -1538,7 +1578,7 @@
               };
               oppSticker = data.sticker || '';
               updateUI(); drawBoard();
-              showToast(`${oppProfile.name} o'yinga qo'shildi!`);
+              sfxMove(); showToast(`${oppProfile.name} o'yinga qo'shildi!`);
             } else if (data.type === 'peer_left') {
               if (!gameOver) {
                 disconnectCountdown = 30;
@@ -1561,7 +1601,7 @@
               oppProfile.sticker = oppSticker;
               updateUI(); drawBoard();
             } else if (data.type === 'chat') {
-              appendChatMsg(data.sender || oppProfile.name, data.text, false);
+              playTone(620, 0.06, 'sine', 0.08); appendChatMsg(data.sender || oppProfile.name, data.text, false);
             } else if (data.type === 'surrender') {
               endGame(myColor, "Raqib taslim bo'ldi");
             } else if (data.type === 'rematch') {

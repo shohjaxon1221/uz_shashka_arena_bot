@@ -66,6 +66,8 @@ def gen_room_code() -> str:
 
 # rooms[room_id] = [{"ws": WebSocket, "name": str, "color": str, "uid": str, ...}]
 rooms: Dict[str, List[dict]] = {}
+room_states: Dict[str, dict] = {}
+room_roles: Dict[str, Dict[str, str]] = {}
 # group_lobbies[room_id] = {"chat_id": int, "message_id": int, "white": (id, name), "black": (id, name)|None, "status": str}
 group_lobbies: Dict[str, dict] = {}
 # matchmaking queue
@@ -298,9 +300,11 @@ async def websocket_endpoint(
     is_vip = bool(vip) or bool(saved.get("vip", False))
     real_pts = saved.get("points", pts)
 
-    assigned_color = color
+    roles = room_roles.setdefault(room_id, {})
     lobby = group_lobbies.get(room_id)
-    if lobby:
+    if uid and str(uid) != "0" and str(uid) in roles:
+        assigned_color = roles[str(uid)]
+    elif lobby:
         if lobby.get("white") and str(lobby["white"][0]) == str(uid):
             assigned_color = "w"
         elif lobby.get("black") and str(lobby["black"][0]) == str(uid):
@@ -314,6 +318,8 @@ async def websocket_endpoint(
             assigned_color = "w" if color not in ("w", "b") else color
         else:
             assigned_color = "b" if any(p["color"] == "w" for p in peers) else "w"
+    if uid and str(uid) != "0":
+        roles[str(uid)] = assigned_color
 
     conn = {
         "ws": websocket,
@@ -328,6 +334,8 @@ async def websocket_endpoint(
     }
     peers.append(conn)
     await websocket.send_text(json.dumps({"type": "init_color", "color": assigned_color}))
+    if room_id in room_states:
+        await websocket.send_text(json.dumps({"type": "sync_state", "state": room_states[room_id]}))
 
     for p in peers:
         if p["ws"] is not websocket:
@@ -347,9 +355,27 @@ async def websocket_endpoint(
             if data.get("type") == "ping":
                 await websocket.send_text(json.dumps({"type": "pong", "t": data.get("t")}))
                 continue
-            if data.get("type") == "game_over" and room_id in group_lobbies:
-                reason = data.get("reason", "O'yin tugadi")
-                asyncio.create_task(update_group_lobby_message(room_id, f"🏁 {reason}"))
+            if data.get("type") == "move" and data.get("state"):
+                room_states[room_id] = data["state"]
+            elif data.get("type") == "rematch":
+                room_states.pop(room_id, None)
+            elif data.get("type") == "game_over":
+                if room_id in room_states:
+                    room_states[room_id]["gameOver"] = True
+                if room_id in group_lobbies and not group_lobbies[room_id].get("announced"):
+                    group_lobbies[room_id]["announced"] = True
+                    reason = data.get("reason", "O'yin tugadi")
+                    w_name = data.get("winner_name", "G'olib")
+                    asyncio.create_task(update_group_lobby_message(room_id, f"🏆 G'olib: {w_name} ({reason})"))
+                    if bot_instance:
+                        chat_id = group_lobbies[room_id]["chat_id"]
+                        asyncio.create_task(
+                            bot_instance.send_message(
+                                chat_id=chat_id,
+                                text=f"🏆 <b>Shashka O'yini Yakunlandi!</b>\n🆔 Xona: <code>{room_id}</code>\n👑 G'olib: <b>{w_name}</b>\n📌 Sabab: <i>{reason}</i>",
+                                parse_mode="HTML",
+                            )
+                        )
 
             for p in list(peers):
                 if p["ws"] is not websocket:
