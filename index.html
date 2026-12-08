@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Shashka O'yini — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-subtle);
+    }
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    canvas#boardCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .active-turn-ring {
+      box-shadow: 0 0 0 2px #38bdf8, 0 8px 20px -6px rgba(56, 189, 248, 0.35);
+    }
+    .btn-tap {
+      transition: transform 0.12s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-tap:active {
+      transform: scale(0.96);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between px-3 py-3 sm:py-5">
+  <div class="w-full max-w-[460px] flex flex-col gap-2.5">
+    <!-- Header Bar -->
+    <header class="flex items-center justify-between px-1">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-lg">
+          ♟️
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight text-white">Shashka O'yini</h1>
+          <p class="text-[11px] text-slate-400 leading-tight" id="modeSubtitle">Rus shashkasi • Botga qarshi</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btnMultiplayer" title="Do'st bilan / Guruh" class="btn-tap bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30">
+          🌐 Onlayn
+        </button>
+        <button id="btnTheme" title="Taxta mavzusi" class="btn-tap glass-card px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-700/70">
+          🎨 Taxta
+        </button>
+        <button id="btnSound" title="Ovoz" class="btn-tap glass-card px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-700/70">
+          🔊
+        </button>
+        <button id="btnSettings" title="Sozlamalar" class="btn-tap glass-card px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-700/70">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- Top Player Card (Black) -->
+    <div id="cardBlack" class="glass-card rounded-xl px-3 py-2 flex items-center justify-between transition-all">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-slate-700 to-slate-950 border-2 border-slate-500 shadow-inner flex items-center justify-center shrink-0">
+          <span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-600"></span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="nameBlack" class="text-sm font-semibold text-white truncate">Bot (O'rta)</span>
+            <span id="turnBadgeBlack" class="hidden w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span>
+          </div>
+          <div class="text-[11px] text-slate-400 flex items-center gap-2">
+            <span id="countBlack">12 tosh</span>
+            <span class="text-slate-600">•</span>
+            <span id="capturedByBlack" class="text-slate-400">Urgan: 0</span>
+          </div>
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <div id="statusBlack" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300">
+          Kutmoqda
+        </div>
+      </div>
+    </div>
+
+    <!-- Status / Hint Banner -->
+    <div id="statusBanner" class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60 text-xs">
+      <span id="statusText" class="text-sky-300 font-medium truncate">Navbat: Siz (Oq toshlar)</span>
+      <span id="moveCounter" class="text-slate-400 font-mono text-[11px] shrink-0 ml-2">Yurish: 0</span>
+    </div>
+
+    <!-- Checkers Board -->
+    <div class="board-wrapper" id="boardWrapper">
+      <canvas id="boardCanvas"></canvas>
+    </div>
+
+    <!-- Bottom Player Card (White) -->
+    <div id="cardWhite" class="glass-card rounded-xl px-3 py-2 flex items-center justify-between transition-all active-turn-ring">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-white to-slate-300 border-2 border-slate-200 shadow flex items-center justify-center shrink-0">
+          <span class="w-3 h-3 rounded-full bg-white/80 border border-slate-300"></span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span id="nameWhite" class="text-sm font-semibold text-white truncate">Siz (Oq)</span>
+            <span id="turnBadgeWhite" class="w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span>
+          </div>
+          <div class="text-[11px] text-slate-400 flex items-center gap-2">
+            <span id="countWhite">12 tosh</span>
+            <span class="text-slate-600">•</span>
+            <span id="capturedByWhite" class="text-slate-400">Urgan: 0</span>
+          </div>
+        </div>
+      </div>
+      <div class="text-right shrink-0">
+        <div id="statusWhite" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">
+          Sizning navbatingiz
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="grid grid-cols-3 gap-2">
+      <button id="btnUndo" class="btn-tap glass-card py-2.5 px-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/70 flex items-center justify-center gap-1.5">
+        <span>↩️</span> <span>Orqaga</span>
+      </button>
+      <button id="btnDraw" class="btn-tap glass-card py-2.5 px-2 rounded-xl text-xs font-semibold text-amber-200 hover:bg-slate-700/70 flex items-center justify-center gap-1.5">
+        <span>🤝</span> <span>Durrang</span>
+      </button>
+      <button id="btnSurrender" class="btn-tap glass-card py-2.5 px-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-950/50 flex items-center justify-center gap-1.5">
+        <span>🏳️</span> <span>Taslim</span>
+      </button>
+    </div>
+
+    <!-- Auto-move & New Game Row -->
+    <div class="grid grid-cols-2 gap-2">
+      <button id="btnAutoMove" class="btn-tap glass-card py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/70 flex items-center justify-center gap-2">
+        <span>🤖</span>
+        <span>Avtoyurish: <span id="autoMoveState" class="text-emerald-400">ON</span></span>
+      </button>
+      <button id="btnNewGame" class="btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20">
+        <span>🔄</span> <span>Yangi o'yin</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-bold text-white">O'yin sozlamalari</h2>
+        <button id="closeSettings" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">✕</button>
+      </div>
+
+      <div class="space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">O'yin rejimi</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-mode="bot" class="mode-opt btn-tap py-2 px-2 rounded-xl border text-[11px] font-semibold bg-sky-500/20 border-sky-400 text-sky-300">
+              🤖 Botga qarshi
+            </button>
+            <button data-mode="pvp" class="mode-opt btn-tap py-2 px-2 rounded-xl border text-[11px] font-semibold bg-slate-800 border-slate-700 text-slate-300">
+              👥 2 o'yinchi
+            </button>
+            <button data-mode="online" class="mode-opt btn-tap py-2 px-2 rounded-xl border text-[11px] font-semibold bg-slate-800 border-slate-700 text-slate-300">
+              🌐 Onlayn
+            </button>
+          </div>
+        </div>
+
+        <div id="difficultySection">
+          <label class="block text-xs font-medium text-slate-400 mb-1.5">Bot darajasi</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button data-diff="1" class="diff-opt btn-tap py-2 px-2 rounded-xl border text-xs font-semibold bg-slate-800 border-slate-700 text-slate-300">Oson</button>
+            <button data-diff="2" class="diff-opt btn-tap py-2 px-2 rounded-xl border text-xs font-semibold bg-sky-500/20 border-sky-400 text-sky-300">O'rta</button>
+            <button data-diff="3" class="diff-opt btn-tap py-2 px-2 rounded-xl border text-xs font-semibold bg-slate-800 border-slate-700 text-slate-300">Qiyin</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between py-1">
+          <div>
+            <div class="text-xs font-semibold text-white">Majburiy urish</div>
+            <div class="text-[11px] text-slate-400">Urish imkoni bo'lsa, urish shart</div>
+          </div>
+          <button id="toggleForcedCapture" class="btn-tap px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            YOQILGAN
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-700/60 text-[11px] text-slate-400 leading-relaxed">
+          <strong class="text-slate-200">Qoidalar (Rus shashkasi):</strong> Oddiy tosh oldinga yuradi, oldinga va orqaga uradi. Damka (👑) diagonal bo'ylab istalgan katakka yuradi va uradi.
+        </div>
+      </div>
+
+      <button id="applySettings" class="mt-5 w-full btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-xl text-sm">
+        Saqlash va davom etish
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirmation / Result Modal -->
+  <div id="dialogModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-slate-700 text-center">
+      <div id="dialogIcon" class="text-4xl mb-2">🏆</div>
+      <h3 id="dialogTitle" class="text-lg font-bold text-white mb-1">G'alaba!</h3>
+      <p id="dialogMessage" class="text-xs text-slate-300 mb-5 leading-relaxed">Siz raqibingizni mag'lub etdingiz.</p>
+      <div id="dialogButtons" class="flex gap-2 justify-center"></div>
+    </div>
+  </div>
+
+  <!-- Multiplayer / Group Lobby Modal -->
+  <div id="multiModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🌐</span>
+          <h2 class="text-base font-bold text-white">Do'st va Guruh o'yini</h2>
+        </div>
+        <button id="closeMulti" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">✕</button>
+      </div>
+
+      <div class="mb-3 px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-between text-xs">
+        <div>
+          <div class="text-slate-400 text-[10px]">Sizning profilingiz</div>
+          <div id="tgUserLabel" class="font-semibold text-white">O'yinchi</div>
+        </div>
+        <span id="wsBadge" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-700 text-slate-300">
+          Tayyor
+        </span>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <!-- Create Room -->
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60 space-y-2">
+          <div class="font-semibold text-sky-300">1. Yangi xona ochish (Oq toshlar)</div>
+          <button id="btnCreateRoom" class="w-full btn-tap bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 rounded-xl text-xs">
+            ✨ Xona yaratish va havola olish
+          </button>
+          <div id="createdRoomBox" class="hidden space-y-2 pt-1">
+            <div class="flex items-center justify-between bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700">
+              <span class="text-slate-400">Xona kodi:</span>
+              <span id="roomCodeDisplay" class="font-mono font-bold text-emerald-300 tracking-wider">SH-0000</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btnCopyInvite" class="btn-tap glass-card py-1.5 px-2 rounded-lg font-semibold text-slate-200 hover:bg-slate-700">
+                📋 Nusxalash
+              </button>
+              <button id="btnShareTg" class="btn-tap bg-sky-500/20 border border-sky-400/40 py-1.5 px-2 rounded-lg font-semibold text-sky-300 hover:bg-sky-500/30">
+                ✈️ Telegramda ulashish
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Join Room -->
+        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60 space-y-2">
+          <div class="font-semibold text-amber-300">2. Do'st xonasiga kirish (Qora toshlar)</div>
+          <div class="flex gap-1.5">
+            <input id="joinCodeInput" type="text" maxlength="12" placeholder="Kod: SH-4829" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 uppercase font-mono" />
+            <button id="btnJoinRoom" class="btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs">
+              Kirish
+            </button>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          💡 Guruhda <code class="text-sky-300">/shashka</code> buyrug'i orqali ham o'yin boshlash mumkin. Serverga ulanganda harakatlar real vaqtda sinxronlanadi.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-800/95 border border-sky-400/40 text-xs font-semibold text-white shadow-xl">
+  </div>
+
+  <script>
+    // --- Telegram WebApp Integration (Safe Fallback) ---
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+      } catch (e) {}
+    }
+
+    function haptic(type) {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === 'impact') tg.HapticFeedback.impactOccurred('light');
+        else if (type === 'capture') tg.HapticFeedback.impactOccurred('medium');
+        else if (type === 'win') tg.HapticFeedback.notificationOccurred('success');
+      } catch (e) {}
+    }
+
+    // --- Sound Engine (Web Audio API) ---
+    let soundEnabled = true;
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+    function playTone(freq, duration, type = 'sine', vol = 0.12) {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+    function sfxMove() { playTone(260, 0.08, 'triangle', 0.14); }
+    function sfxCapture() { playTone(440, 0.11, 'square', 0.09); setTimeout(() => playTone(580, 0.1, 'triangle', 0.1), 50); }
+    function sfxKing() { playTone(523, 0.12, 'sine', 0.12); setTimeout(() => playTone(659, 0.14, 'sine', 0.12), 90); setTimeout(() => playTone(784, 0.2, 'sine', 0.14), 180); }
+
+    // --- Themes ---
+    const THEMES = [
+      { name: 'Klassik Yog\'och', light: '#ecd6b4', dark: '#8d5b3c', border: '#5c3a24', coord: '#d4b48c' },
+      { name: 'Telegram Tungi', light: '#334155', dark: '#1e293b', border: '#0f172a', coord: '#64748b' },
+      { name: 'Zumrad Taxta', light: '#e8efe5', dark: '#4f7c5b', border: '#2e4e37', coord: '#a7c4ad' }
+    ];
+    let themeIdx = 0;
+
+    // --- Game State ---
+    const WHITE = 'w';
+    const BLACK = 'b';
+    let board = [];
+    let turn = WHITE;
+    let gameMode = 'bot'; // 'bot', 'pvp', or 'online'
+    let myColor = WHITE; // used in 'online' mode
+    let roomId = null;
+    let ws = null;
+    let opponentName = "Raqib";
+    let tgUserName = "Siz";
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      const u = tg.initDataUnsafe.user;
+      tgUserName = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || "Siz";
+    }
+    const tgUserEl = document.getElementById('tgUserLabel');
+    if (tgUserEl) tgUserEl.textContent = tgUserName;
+    let botDifficulty = 2; // 1, 2, 3
+    let forcedCapture = true;
+    let autoMove = true;
+    let selected = null;
+    let lockedPiece = null;
+    let validMoves = [];
+    let moveCount = 0;
+    let gameOver = false;
+    let history = [];
+    let botTimer = null;
+
+    try {
+      const savedTheme = localStorage.getItem('shashka_theme');
+      if (savedTheme !== null) themeIdx = parseInt(savedTheme, 10) % THEMES.length;
+    } catch (e) {}
+
+    // --- Elements ---
+    const canvas = document.getElementById('boardCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('boardWrapper');
+
+    function isWhite(p) { return p === 'w' || p === 'W'; }
+    function isBlack(p) { return p === 'b' || p === 'B'; }
+    function isKing(p) { return p === 'W' || p === 'B'; }
+    function pieceOwner(p) {
+      if (!p) return null;
+      return isWhite(p) ? WHITE : BLACK;
+    }
+
+    function initBoard() {
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      board = Array.from({ length: 8 }, () => Array(8).fill(0));
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if ((r + c) % 2 === 1) {
+            if (r < 3) board[r][c] = 'b';
+            else if (r > 4) board[r][c] = 'w';
+          }
+        }
+      }
+      turn = WHITE;
+      selected = null;
+      lockedPiece = null;
+      validMoves = [];
+      moveCount = 0;
+      gameOver = false;
+      history = [];
+      updateUI();
+      drawBoard();
+      checkAutoMove();
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => row.slice());
+    }
+
+    // --- Russian Checkers Move Generation ---
+    function getCaptureMovesForPiece(b, r, c) {
+      const p = b[r][c];
+      if (!p) return [];
+      const owner = pieceOwner(p);
+      const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+      const moves = [];
+
+      if (!isKing(p)) {
+        for (const [dr, dc] of dirs) {
+          const mr = r + dr, mc = c + dc;
+          const lr = r + 2 * dr, lc = c + 2 * dc;
+          if (lr >= 0 && lr < 8 && lc >= 0 && lc < 8) {
+            const mid = b[mr][mc];
+            if (mid && pieceOwner(mid) !== owner && b[lr][lc] === 0) {
+              moves.push({ fromR: r, fromC: c, toR: lr, toC: lc, captured: { r: mr, c: mc } });
+            }
+          }
+        }
+      } else {
+        for (const [dr, dc] of dirs) {
+          let cr = r + dr, cc = c + dc;
+          let enemy = null;
+          while (cr >= 0 && cr < 8 && cc >= 0 && cc < 8) {
+            const cell = b[cr][cc];
+            if (cell === 0) {
+              if (enemy) {
+                moves.push({ fromR: r, fromC: c, toR: cr, toC: cc, captured: enemy });
+              }
+            } else if (pieceOwner(cell) === owner) {
+              break;
+            } else {
+              if (enemy) break;
+              enemy = { r: cr, c: cc };
+            }
+            cr += dr;
+            cc += dc;
+          }
+        }
+      }
+      return moves;
+    }
+
+    function getQuietMovesForPiece(b, r, c) {
+      const p = b[r][c];
+      if (!p) return [];
+      const owner = pieceOwner(p);
+      const moves = [];
+
+      if (!isKing(p)) {
+        const dr = owner === WHITE ? -1 : 1;
+        for (const dc of [-1, 1]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] === 0) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captured: null });
+          }
+        }
+      } else {
+        const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] === 0) {
+            moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captured: null });
+            nr += dr;
+            nc += dc;
+          }
+        }
+      }
+      return moves;
+    }
+
+    function getAllLegalMoves(b, player, onlyPiece = null) {
+      let captures = [];
+      let quiets = [];
+      if (onlyPiece) {
+        return getCaptureMovesForPiece(b, onlyPiece.r, onlyPiece.c);
+      }
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (pieceOwner(b[r][c]) === player) {
+            captures.push(...getCaptureMovesForPiece(b, r, c));
+            quiets.push(...getQuietMovesForPiece(b, r, c));
+          }
+        }
+      }
+      if (forcedCapture && captures.length > 0) return captures;
+      return captures.concat(quiets);
+    }
+
+    function applyMoveToBoard(b, move) {
+      const nb = cloneBoard(b);
+      let p = nb[move.fromR][move.fromC];
+      nb[move.fromR][move.fromC] = 0;
+      if (move.captured) {
+        nb[move.captured.r][move.captured.c] = 0;
+      }
+      let promoted = false;
+      if (p === 'w' && move.toR === 0) { p = 'W'; promoted = true; }
+      if (p === 'b' && move.toR === 7) { p = 'B'; promoted = true; }
+      nb[move.toR][move.toC] = p;
+      return { board: nb, promoted };
+    }
+
+    function executeMove(move, isBot = false) {
+      if (gameOver) return;
+      if (!lockedPiece) {
+        history.push({
+          board: cloneBoard(board),
+          turn,
+          moveCount
+        });
+      }
+
+      const res = applyMoveToBoard(board, move);
+      board = res.board;
+
+      if (move.captured) {
+        sfxCapture();
+        haptic('capture');
+        const nextCaps = getCaptureMovesForPiece(board, move.toR, move.toC);
+        if (nextCaps.length > 0) {
+          lockedPiece = { r: move.toR, c: move.toC };
+          selected = { r: move.toR, c: move.toC };
+          validMoves = nextCaps;
+          if (res.promoted) sfxKing();
+          updateUI();
+          drawBoard();
+          if (isBot) {
+            botTimer = setTimeout(() => {
+              const best = chooseBestBotCapture(nextCaps);
+              executeMove(best, true);
+            }, 340);
+          } else {
+            checkAutoMove();
+          }
+          return;
+        }
+      } else {
+        sfxMove();
+        haptic('impact');
+      }
+
+      if (res.promoted) sfxKing();
+
+      lockedPiece = null;
+      selected = null;
+      validMoves = [];
+      moveCount++;
+      turn = turn === WHITE ? BLACK : WHITE;
+
+      const nextMoves = getAllLegalMoves(board, turn);
+      if (nextMoves.length === 0) {
+        endGame(turn === WHITE ? BLACK : WHITE, "Raqibda yurish qolmadi!");
+        return;
+      }
+
+      updateUI();
+      drawBoard();
+
+      if (gameMode === 'online' && !isBot && ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify({ type: 'move', move })); } catch (e) {}
+      }
+      if (gameMode === 'bot' && turn === BLACK && !gameOver) {
+        botTimer = setTimeout(runBotTurn, 380);
+      } else {
+        checkAutoMove();
+      }
+    }
+
+    function checkAutoMove() {
+      if (!autoMove || gameOver) return;
+      if (gameMode === 'bot' && turn === BLACK) return;
+      if (gameMode === 'online' && turn !== myColor) return;
+      const all = getAllLegalMoves(board, turn, lockedPiece);
+      if (all.length === 1) {
+        botTimer = setTimeout(() => {
+          if (!gameOver) executeMove(all[0], false);
+        }, 280);
+      }
+    }
+
+    // --- Smart Bot (Minimax with Alpha-Beta) ---
+    function evaluateBoard(b) {
+      let score = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = b[r][c];
+          if (!p) continue;
+          const centerBonus = (c >= 2 && c <= 5 && r >= 2 && r <= 5) ? 0.15 : 0;
+          if (p === 'b') score += 1 + r * 0.05 + centerBonus;
+          else if (p === 'B') score += 3.2 + centerBonus;
+          else if (p === 'w') score -= 1 + (7 - r) * 0.05 + centerBonus;
+          else if (p === 'W') score -= 3.2 + centerBonus;
+        }
+      }
+      return score;
+    }
+
+    function minimax(b, depth, alpha, beta, maximizing, onlyPiece = null) {
+      const player = maximizing ? BLACK : WHITE;
+      const moves = getAllLegalMoves(b, player, onlyPiece);
+      if (depth === 0 || moves.length === 0) {
+        if (moves.length === 0) return maximizing ? -100 - depth : 100 + depth;
+        return evaluateBoard(b);
+      }
+
+      if (maximizing) {
+        let best = -Infinity;
+        for (const m of moves) {
+          const res = applyMoveToBoard(b, m);
+          let val;
+          if (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0) {
+            val = minimax(res.board, depth, alpha, beta, true, { r: m.toR, c: m.toC });
+          } else {
+            val = minimax(res.board, depth - 1, alpha, beta, false, null);
+          }
+          if (val > best) best = val;
+          if (best > alpha) alpha = best;
+          if (beta <= alpha) break;
+        }
+        return best;
+      } else {
+        let best = Infinity;
+        for (const m of moves) {
+          const res = applyMoveToBoard(b, m);
+          let val;
+          if (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0) {
+            val = minimax(res.board, depth, alpha, beta, false, { r: m.toR, c: m.toC });
+          } else {
+            val = minimax(res.board, depth - 1, alpha, beta, true, null);
+          }
+          if (val < best) best = val;
+          if (best < beta) beta = best;
+          if (beta <= alpha) break;
+        }
+        return best;
+      }
+    }
+
+    function chooseBestBotCapture(moves) {
+      if (botDifficulty === 1) return moves[Math.floor(Math.random() * moves.length)];
+      let bestMove = moves[0];
+      let bestVal = -Infinity;
+      for (const m of moves) {
+        const res = applyMoveToBoard(board, m);
+        const val = minimax(res.board, botDifficulty, -Infinity, Infinity, false, null);
+        if (val > bestVal) { bestVal = val; bestMove = m; }
+      }
+      return bestMove;
+    }
+
+    function runBotTurn() {
+      if (gameOver || turn !== BLACK) return;
+      const moves = getAllLegalMoves(board, BLACK);
+      if (moves.length === 0) {
+        endGame(WHITE, "Botda yurish qolmadi!");
+        return;
+      }
+      if (botDifficulty === 1 && Math.random() < 0.45) {
+        executeMove(moves[Math.floor(Math.random() * moves.length)], true);
+        return;
+      }
+      const depth = botDifficulty === 1 ? 1 : (botDifficulty === 2 ? 2 : 3);
+      let bestVal = -Infinity;
+      let bestMoves = [];
+      for (const m of moves) {
+        const res = applyMoveToBoard(board, m);
+        let val;
+        if (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0) {
+          val = minimax(res.board, depth, -Infinity, Infinity, true, { r: m.toR, c: m.toC });
+        } else {
+          val = minimax(res.board, depth, -Infinity, Infinity, false, null);
+        }
+        if (val > bestVal) {
+          bestVal = val;
+          bestMoves = [m];
+        } else if (Math.abs(val - bestVal) < 0.01) {
+          bestMoves.push(m);
+        }
+      }
+      const chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
+      executeMove(chosen, true);
+    }
+
+    // --- Canvas Rendering ---
+    function resizeCanvas() {
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawBoard();
+    }
+
+    function drawBoard() {
+      const size = wrapper.clientWidth;
+      if (!size) return;
+      const cell = size / 8;
+      const theme = THEMES[themeIdx];
+
+      ctx.clearRect(0, 0, size, size);
+
+      const allTurnMoves = (!gameOver && !(gameMode === 'bot' && turn === BLACK) && !(gameMode === 'online' && turn !== myColor))
+        ? getAllLegalMoves(board, turn, lockedPiece)
+        : [];
+      const hasMandatoryCapture = forcedCapture && allTurnMoves.some(m => m.captured);
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const isDark = (r + c) % 2 === 1;
+          ctx.fillStyle = isDark ? theme.dark : theme.light;
+          ctx.fillRect(c * cell, r * cell, cell, cell);
+
+          if (c === 0) {
+            ctx.fillStyle = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)';
+            ctx.font = `600 ${Math.max(9, cell * 0.19)}px Inter, sans-serif`;
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.fillText(String(8 - r), c * cell + 3, r * cell + 3);
+          }
+          if (r === 7) {
+            ctx.fillStyle = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)';
+            ctx.font = `600 ${Math.max(9, cell * 0.19)}px Inter, sans-serif`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('ABCDEFGH'[c], (c + 1) * cell - 3, (r + 1) * cell - 2);
+          }
+
+          if (selected && selected.r === r && selected.c === c) {
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+            ctx.fillRect(c * cell, r * cell, cell, cell);
+          } else if (hasMandatoryCapture && allTurnMoves.some(m => m.fromR === r && m.fromC === c)) {
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+            ctx.lineWidth = 2.5;
+            ctx.strokeRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4);
+          }
+        }
+      }
+
+      for (const m of validMoves) {
+        const cx = (m.toC + 0.5) * cell;
+        const cy = (m.toR + 0.5) * cell;
+        ctx.beginPath();
+        if (m.captured) {
+          ctx.arc(cx, cy, cell * 0.22, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.75)';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#fff';
+          ctx.stroke();
+        } else {
+          ctx.arc(cx, cy, cell * 0.16, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+          ctx.fill();
+        }
+      }
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const cx = (c + 0.5) * cell;
+          const cy = (r + 0.5) * cell;
+          const radius = cell * 0.37;
+          const white = isWhite(p);
+
+          ctx.beginPath();
+          ctx.arc(cx, cy + 2.5, radius, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+          ctx.fill();
+
+          const grad = ctx.createRadialGradient(
+            cx - radius * 0.3, cy - radius * 0.3, radius * 0.1,
+            cx, cy, radius
+          );
+          if (white) {
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.75, '#e2e8f0');
+            grad.addColorStop(1, '#94a3b8');
+          } else {
+            grad.addColorStop(0, '#475569');
+            grad.addColorStop(0.65, '#1e293b');
+            grad.addColorStop(1, '#020617');
+          }
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * 0.74, 0, Math.PI * 2);
+          ctx.strokeStyle = white ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.28)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * 0.44, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (isKing(p)) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 0.34, 0, Math.PI * 2);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fill();
+            ctx.font = `${Math.round(cell * 0.34)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText('👑', cx, cy + 1);
+          }
+        }
+      }
+    }
+
+    // --- Board Interaction ---
+    canvas.addEventListener('click', (e) => {
+      if (gameOver) return;
+      if (gameMode === 'bot' && turn === BLACK) return;
+      if (gameMode === 'online' && turn !== myColor) {
+        showToast("Hozir raqibning navbati!");
+        return;
+      }
+      ensureAudio();
+
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const cell = rect.width / 8;
+      const c = Math.floor(x / cell);
+      const r = Math.floor(y / cell);
+      if (r < 0 || r >= 8 || c < 0 || c >= 8) return;
+
+      const move = validMoves.find(m => m.toR === r && m.toC === c);
+      if (move) {
+        executeMove(move, false);
+        return;
+      }
+
+      if (lockedPiece) return;
+
+      if (pieceOwner(board[r][c]) === turn) {
+        const allMoves = getAllLegalMoves(board, turn);
+        const pieceMoves = allMoves.filter(m => m.fromR === r && m.fromC === c);
+        selected = { r, c };
+        validMoves = pieceMoves;
+        haptic('impact');
+        drawBoard();
+      } else {
+        selected = null;
+        validMoves = [];
+        drawBoard();
+      }
+    });
+
+    // --- UI Updates & Modals ---
+    function updateUI() {
+      let wCount = 0, bCount = 0;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (isWhite(board[r][c])) wCount++;
+          else if (isBlack(board[r][c])) bCount++;
+        }
+      }
+      document.getElementById('countWhite').textContent = `${wCount} tosh`;
+      document.getElementById('countBlack').textContent = `${bCount} tosh`;
+      document.getElementById('capturedByWhite').textContent = `Urgan: ${12 - bCount}`;
+      document.getElementById('capturedByBlack').textContent = `Urgan: ${12 - wCount}`;
+      document.getElementById('moveCounter').textContent = `Yurish: ${moveCount}`;
+
+      const diffNames = { 1: 'Oson', 2: "O'rta", 3: 'Qiyin' };
+      if (gameMode === 'online') {
+        document.getElementById('nameWhite').textContent = myColor === WHITE ? `${tgUserName} (Siz)` : opponentName;
+        document.getElementById('nameBlack').textContent = myColor === BLACK ? `${tgUserName} (Siz)` : opponentName;
+        document.getElementById('modeSubtitle').textContent = `Onlayn • Xona: ${roomId || '—'}`;
+      } else {
+        document.getElementById('nameBlack').textContent =
+          gameMode === 'bot' ? `Bot (${diffNames[botDifficulty]})` : "2-o'yinchi (Qora)";
+        document.getElementById('nameWhite').textContent =
+          gameMode === 'bot' ? "Siz (Oq)" : "1-o'yinchi (Oq)";
+        document.getElementById('modeSubtitle').textContent =
+          `Rus shashkasi • ${gameMode === 'bot' ? 'Botga qarshi' : "2 o'yinchi"}`;
+      }
+
+      const cardW = document.getElementById('cardWhite');
+      const cardB = document.getElementById('cardBlack');
+      const badgeW = document.getElementById('turnBadgeWhite');
+      const badgeB = document.getElementById('turnBadgeBlack');
+      const stW = document.getElementById('statusWhite');
+      const stB = document.getElementById('statusBlack');
+      const banner = document.getElementById('statusText');
+
+      if (turn === WHITE) {
+        cardW.classList.add('active-turn-ring');
+        cardB.classList.remove('active-turn-ring');
+        badgeW.classList.remove('hidden');
+        badgeB.classList.add('hidden');
+        stW.textContent = lockedPiece ? "Davom eting (Urish)" : "Navbat sizda";
+        stW.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30";
+        stB.textContent = "Kutmoqda";
+        stB.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-400";
+        banner.textContent = lockedPiece
+          ? "🔥 Ketma-ket urish! Davom eting"
+          : `Navbat: ${gameMode === 'bot' ? 'Siz (Oq toshlar)' : "1-o'yinchi (Oq)"}`;
+      } else {
+        cardB.classList.add('active-turn-ring');
+        cardW.classList.remove('active-turn-ring');
+        badgeB.classList.remove('hidden');
+        badgeW.classList.add('hidden');
+        stB.textContent = gameMode === 'bot' ? "O'ylamoqda..." : "Navbat sizda";
+        stB.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30";
+        stW.textContent = "Kutmoqda";
+        stW.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-400";
+        banner.textContent = `Navbat: ${gameMode === 'bot' ? 'Bot (Qora toshlar)' : "2-o'yinchi (Qora)"}`;
+      }
+    }
+
+    function showDialog(icon, title, message, buttons) {
+      document.getElementById('dialogIcon').textContent = icon;
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogMessage').textContent = message;
+      const box = document.getElementById('dialogButtons');
+      box.innerHTML = '';
+      buttons.forEach(btn => {
+        const b = document.createElement('button');
+        b.className = btn.cls;
+        b.textContent = btn.label;
+        b.addEventListener('click', () => {
+          document.getElementById('dialogModal').classList.add('hidden');
+          if (btn.onClick) btn.onClick();
+        });
+        box.appendChild(b);
+      });
+      document.getElementById('dialogModal').classList.remove('hidden');
+    }
+
+    function endGame(winner, reason) {
+      gameOver = true;
+      haptic('win');
+      sfxKing();
+      updateUI();
+      drawBoard();
+      let title = "O'yin tugadi!";
+      let icon = "🏆";
+      if (winner === 'draw') {
+        title = "Durrang!";
+        icon = "🤝";
+      } else if (winner === WHITE) {
+        title = gameMode === 'bot' ? "Siz yutdingiz!" : "Oq toshlar g'olib!";
+      } else {
+        title = gameMode === 'bot' ? "Bot yutdi!" : "Qora toshlar g'olib!";
+        icon = gameMode === 'bot' ? "🤖" : "🏆";
+      }
+      document.getElementById('statusText').textContent = `${title} (${reason})`;
+      showDialog(icon, title, reason, [
+        {
+          label: "Yana o'ynash",
+          cls: "btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs",
+          onClick: initBoard
+        },
+        {
+          label: "Yopish",
+          cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs"
+        }
+      ]);
+    }
+
+    // --- Button Listeners ---
+    document.getElementById('btnTheme').addEventListener('click', () => {
+      themeIdx = (themeIdx + 1) % THEMES.length;
+      try { localStorage.setItem('shashka_theme', String(themeIdx)); } catch (e) {}
+      drawBoard();
+    });
+
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btnAutoMove').addEventListener('click', () => {
+      autoMove = !autoMove;
+      const el = document.getElementById('autoMoveState');
+      el.textContent = autoMove ? 'ON' : 'OFF';
+      el.className = autoMove ? 'text-emerald-400' : 'text-rose-400';
+      if (autoMove) checkAutoMove();
+    });
+
+    document.getElementById('btnNewGame').addEventListener('click', () => {
+      initBoard();
+    });
+
+    document.getElementById('btnUndo').addEventListener('click', () => {
+      if (history.length === 0 || gameOver) return;
+      if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      let snap = history.pop();
+      if (gameMode === 'bot' && snap.turn === BLACK && history.length > 0) {
+        snap = history.pop();
+      }
+      board = snap.board;
+      turn = snap.turn;
+      moveCount = snap.moveCount;
+      selected = null;
+      lockedPiece = null;
+      validMoves = [];
+      updateUI();
+      drawBoard();
+    });
+
+    document.getElementById('btnSurrender').addEventListener('click', () => {
+      if (gameOver) return;
+      showDialog("🏳️", "Taslim bo'lasizmi?", "Joriy o'yin raqib foydasiga yakunlanadi.", [
+        {
+          label: "Ha, taslimman",
+          cls: "btn-tap bg-rose-500 hover:bg-rose-400 text-white font-bold py-2 px-4 rounded-xl text-xs",
+          onClick: () => endGame(turn === WHITE ? BLACK : WHITE, "O'yinchi taslim bo'ldi")
+        },
+        {
+          label: "Bekor qilish",
+          cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs"
+        }
+      ]);
+    });
+
+    document.getElementById('btnDraw').addEventListener('click', () => {
+      if (gameOver) return;
+      showDialog("🤝", "Durrang taklifi", "O'yinni durrang bilan yakunlashni xohlaysizmi?", [
+        {
+          label: "Durrangga rozi",
+          cls: "btn-tap bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs",
+          onClick: () => endGame('draw', "Tomonlar durrangga kelishdi")
+        },
+        {
+          label: "Davom etish",
+          cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs"
+        }
+      ]);
+    });
+
+    // --- Settings Modal ---
+    const settingsModal = document.getElementById('settingsModal');
+    let tempMode = gameMode;
+    let tempDiff = botDifficulty;
+    let tempForced = forcedCapture;
+
+    function refreshSettingsUI() {
+      document.querySelectorAll('.mode-opt').forEach(btn => {
+        const active = btn.dataset.mode === tempMode;
+        btn.className = active
+          ? "mode-opt btn-tap py-2 px-3 rounded-xl border text-xs font-semibold bg-sky-500/20 border-sky-400 text-sky-300"
+          : "mode-opt btn-tap py-2 px-3 rounded-xl border text-xs font-semibold bg-slate-800 border-slate-700 text-slate-300";
+      });
+      document.getElementById('difficultySection').style.display = tempMode === 'bot' ? 'block' : 'none';
+      document.querySelectorAll('.diff-opt').forEach(btn => {
+        const active = Number(btn.dataset.diff) === tempDiff;
+        btn.className = active
+          ? "diff-opt btn-tap py-2 px-2 rounded-xl border text-xs font-semibold bg-sky-500/20 border-sky-400 text-sky-300"
+          : "diff-opt btn-tap py-2 px-2 rounded-xl border text-xs font-semibold bg-slate-800 border-slate-700 text-slate-300";
+      });
+      const fcBtn = document.getElementById('toggleForcedCapture');
+      fcBtn.textContent = tempForced ? "YOQILGAN" : "O'CHIRILGAN";
+      fcBtn.className = tempForced
+        ? "btn-tap px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
+        : "btn-tap px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700";
+    }
+
+    document.getElementById('btnSettings').addEventListener('click', () => {
+      tempMode = gameMode;
+      tempDiff = botDifficulty;
+      tempForced = forcedCapture;
+      refreshSettingsUI();
+      settingsModal.classList.remove('hidden');
+    });
+    document.getElementById('closeSettings').addEventListener('click', () => settingsModal.classList.add('hidden'));
+    document.querySelectorAll('.mode-opt').forEach(btn => {
+      btn.addEventListener('click', () => { tempMode = btn.dataset.mode; refreshSettingsUI(); });
+    });
+    document.querySelectorAll('.diff-opt').forEach(btn => {
+      btn.addEventListener('click', () => { tempDiff = Number(btn.dataset.diff); refreshSettingsUI(); });
+    });
+    document.getElementById('toggleForcedCapture').addEventListener('click', () => {
+      tempForced = !tempForced;
+      refreshSettingsUI();
+    });
+    document.getElementById('applySettings').addEventListener('click', () => {
+      const modeChanged = gameMode !== tempMode || botDifficulty !== tempDiff;
+      gameMode = tempMode;
+      botDifficulty = tempDiff;
+      forcedCapture = tempForced;
+      settingsModal.classList.add('hidden');
+      if (modeChanged) initBoard();
+      else { updateUI(); drawBoard(); }
+    });
+
+    // --- Toast & Clipboard ---
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBox');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function copyTextSafe(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast("Havola nusxalandi!")).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+    function fallbackCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast("Havola nusxalandi!");
+      } catch (e) {
+        showToast("Nusxalab bo'lmadi");
+      }
+    }
+
+    // --- Multiplayer & Room Logic ---
+    const multiModal = document.getElementById('multiModal');
+    function genRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'SH-';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function getInviteLink(code) {
+      if (tg && location.hostname && !location.hostname.includes('googleusercontent')) {
+        return `${location.origin}${location.pathname}?room=${code}`;
+      }
+      return `https://t.me/ShashkaOnlineBot?startapp=${code}`;
+    }
+
+    function connectRoom(code, color) {
+      roomId = code.toUpperCase();
+      myColor = color;
+      gameMode = 'online';
+      opponentName = "Raqib kutilmoqda...";
+      initBoard();
+
+      const badge = document.getElementById('wsBadge');
+      const canConnectWs = location.protocol === 'https:' && location.hostname && !location.hostname.includes('googleusercontent');
+      if (!canConnectWs) {
+        badge.textContent = "Lokal ko'rish";
+        badge.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-300";
+        showToast(`Xona ${roomId} tayyor! Real o'yin uchun bot serverga joylang.`);
+        return;
+      }
+
+      try {
+        if (ws) ws.close();
+        const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(`${wsProto}//${location.host}/ws/${roomId}?name=${encodeURIComponent(tgUserName)}&color=${color}`);
+        badge.textContent = "Ulanmoqda...";
+        ws.onopen = () => {
+          badge.textContent = "Onlayn ✓";
+          badge.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/20 text-emerald-300";
+          showToast(`Xona ${roomId} ga ulandi!`);
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const data = JSON.parse(ev.data);
+            if (data.type === 'peer_joined') {
+              opponentName = data.name || "Do'stingiz";
+              updateUI();
+              showToast(`${opponentName} o'yinga qo'shildi!`);
+            } else if (data.type === 'move' && data.move) {
+              executeMove(data.move, true);
+            } else if (data.type === 'surrender') {
+              endGame(myColor, "Raqib taslim bo'ldi");
+            } else if (data.type === 'rematch') {
+              initBoard();
+              showToast("Yangi partiya boshlandi!");
+            }
+          } catch (e) {}
+        };
+        ws.onclose = () => {
+          badge.textContent = "Uzildi";
+          badge.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/20 text-rose-300";
+        };
+      } catch (e) {}
+    }
+
+    document.getElementById('btnMultiplayer').addEventListener('click', () => {
+      multiModal.classList.remove('hidden');
+    });
+    document.getElementById('closeMulti').addEventListener('click', () => {
+      multiModal.classList.add('hidden');
+    });
+    document.getElementById('btnCreateRoom').addEventListener('click', () => {
+      const code = genRoomCode();
+      document.getElementById('roomCodeDisplay').textContent = code;
+      document.getElementById('createdRoomBox').classList.remove('hidden');
+      connectRoom(code, WHITE);
+    });
+    document.getElementById('btnCopyInvite').addEventListener('click', () => {
+      const code = document.getElementById('roomCodeDisplay').textContent;
+      copyTextSafe(`Shashka o'ynaymizmi? Xona: ${code}
+${getInviteLink(code)}`);
+    });
+    document.getElementById('btnShareTg').addEventListener('click', () => {
+      const code = document.getElementById('roomCodeDisplay').textContent;
+      const url = getInviteLink(code);
+      const text = encodeURIComponent(`♟️ Men bilan Shashka o'yna! Xona kodi: ${code}`);
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${text}`;
+      if (tg && tg.openTelegramLink) {
+        try { tg.openTelegramLink(shareUrl); return; } catch (e) {}
+      }
+      copyTextSafe(`${url}`);
+    });
+    document.getElementById('btnJoinRoom').addEventListener('click', () => {
+      const val = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+      if (!val) { showToast("Xona kodini kiriting!"); return; }
+      multiModal.classList.add('hidden');
+      connectRoom(val, BLACK);
+    });
+
+    // Auto-join from URL ?room= or Telegram start_param
+    const urlParams = new URLSearchParams(location.search);
+    const startRoom = urlParams.get('room') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param);
+    if (startRoom) {
+      setTimeout(() => connectRoom(startRoom, BLACK), 150);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+      initBoard();
+      resizeCanvas();
+    });
+  </script>
+</body>
+</html>
