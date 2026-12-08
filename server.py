@@ -77,7 +77,7 @@ async def update_group_lobby_message(room_code: str, status_line: str):
     buttons = []
     if not lobby.get("black"):
         buttons.append([InlineKeyboardButton(text="⚫ Dushman bo'lib kirish (2-o'yinchi)", callback_data=f"join:{room_code}")])
-    buttons.append([InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")])
+    buttons.append([InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?start={room_code}")])
     kb = InlineKeyboardMarkup(inline_keyboard=buttons)
     text = (
         f"♟️ <b>Guruh Shashka O'yini</b>\n"
@@ -103,7 +103,7 @@ async def cmd_start(message: Message):
     args = message.text.split(maxsplit=1)
     room_code = args[1].strip() if len(args) > 1 else gen_room_code()
     app_url = f"{WEBAPP_URL}/?room={room_code}&color=w&bot={BOT_USERNAME}"
-    share_link = f"https://t.me/{BOT_USERNAME}?startapp={room_code}"
+    share_link = f"https://t.me/{BOT_USERNAME}?start={room_code}"
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="♟️ Shashkani ochish", web_app=WebAppInfo(url=app_url))],
@@ -137,7 +137,7 @@ async def cmd_group_shashka(message: Message):
         reply_markup=InlineKeyboardMarkup(
             inline_keyboard=[
                 [InlineKeyboardButton(text="⚫ Dushman bo'lib kirish (2-o'yinchi)", callback_data=f"join:{room_code}")],
-                [InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")],
+                [InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?start={room_code}")],
             ]
         ),
         parse_mode="HTML",
@@ -176,7 +176,7 @@ async def inline_challenge(query: InlineQuery):
     room_code = gen_room_code()
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="♟️ Qabul qilish va o'ynash", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")]
+            [InlineKeyboardButton(text="♟️ Qabul qilish va o'ynash", url=f"https://t.me/{BOT_USERNAME}?start={room_code}")]
         ]
     )
     result = InlineQueryResultArticle(
@@ -291,10 +291,27 @@ async def websocket_endpoint(
     is_vip = bool(vip) or bool(saved.get("vip", False))
     real_pts = saved.get("points", pts)
 
+    assigned_color = color
+    lobby = group_lobbies.get(room_id)
+    if lobby:
+        if lobby.get("white") and str(lobby["white"][0]) == str(uid):
+            assigned_color = "w"
+        elif lobby.get("black") and str(lobby["black"][0]) == str(uid):
+            assigned_color = "b"
+        elif len(peers) == 0:
+            assigned_color = "w"
+        else:
+            assigned_color = "b" if any(p["color"] == "w" for p in peers) else "w"
+    else:
+        if len(peers) == 0:
+            assigned_color = "w" if color not in ("w", "b") else color
+        else:
+            assigned_color = "b" if any(p["color"] == "w" for p in peers) else "w"
+
     conn = {
         "ws": websocket,
         "name": name,
-        "color": color,
+        "color": assigned_color,
         "uid": uid,
         "vip": is_vip,
         "points": real_pts,
@@ -303,6 +320,7 @@ async def websocket_endpoint(
         "sticker": sticker,
     }
     peers.append(conn)
+    await websocket.send_text(json.dumps({"type": "init_color", "color": assigned_color}))
 
     for p in peers:
         if p["ws"] is not websocket:
