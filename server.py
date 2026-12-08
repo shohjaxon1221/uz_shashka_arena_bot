@@ -176,8 +176,24 @@ async def cb_join_group(callback: CallbackQuery):
         return
 
     lobby["black"] = (user.id, user.full_name)
-    await update_group_lobby_message(room_code, f"{user.full_name} o'yinga qo'shildi! Mini Appni oching.")
-    await callback.answer("Siz 2-o'yinchi sifatida qo'shildingiz! Mini Appni oching.")
+    await update_group_lobby_message(room_code, f"🟢 2 kishi jam bo'ldi! {user.full_name} qo'shildi.")
+    if bot_instance:
+        w_id, w_name = lobby["white"]
+        try:
+            await bot_instance.send_message(
+                chat_id=lobby["chat_id"],
+                text=f"🎮 <a href='tg://user?id={w_id}'>{w_name}</a> va <b>{user.full_name}</b> — 2 kishi jam bo'ldi! O'yinni oching:",
+                reply_markup=InlineKeyboardMarkup(
+                    inline_keyboard=[[InlineKeyboardButton(text="🚀 O'yinni boshlash (Mini App)", url=mini_app_link(room_code))]]
+                ),
+                parse_mode="HTML",
+            )
+        except Exception:
+            pass
+    try:
+        await callback.answer(url=mini_app_link(room_code))
+    except Exception:
+        await callback.answer("Siz qo'shildingiz! Mini Appni oching.")
 
 
 @router.inline_query()
@@ -345,8 +361,14 @@ async def websocket_endpoint(
             except Exception:
                 pass
 
-    if len(peers) >= 2 and room_id in group_lobbies:
-        asyncio.create_task(update_group_lobby_message(room_id, "🟢 O'yin boshlandi!"))
+    if room_id in group_lobbies:
+        lobby = group_lobbies[room_id]
+        if assigned_color == "b" and not lobby.get("black"):
+            lobby["black"] = (uid, name)
+        if len(peers) >= 2:
+            asyncio.create_task(update_group_lobby_message(room_id, "🟢 O'yin boshlandi!"))
+        elif lobby.get("black"):
+            asyncio.create_task(update_group_lobby_message(room_id, f"🟢 {lobby['black'][1]} qo'shildi!"))
 
     try:
         while True:

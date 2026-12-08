@@ -1120,9 +1120,9 @@
       const oppRank = getRankInfo(oppProfile.vip, oppProfile.points);
       const rb = document.getElementById('rankBottom');
       const rt = document.getElementById('rankTop');
-      rb.textContent = myRank.badge;
+      rb.textContent = `${myRank.badge} • ${myProfile.points || 0}`;
       rb.className = `px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 border border-slate-700 ${myRank.color}`;
-      rt.textContent = oppRank.badge;
+      rt.textContent = `${oppRank.badge} • ${oppProfile.points || 0}`;
       rt.className = `px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 border border-slate-700 ${oppRank.color}`;
 
       // Avatar colors match actual piece color!
