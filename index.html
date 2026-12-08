@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Shashka O'yini — Telegram Mini App</title>
+  <title>Shashka Arena — Telegram Mini App</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,10 +13,7 @@
     :root {
       --bg-primary: #0f172a;
       --bg-card: #1e293b;
-      --bg-card-hover: #334155;
       --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent: #38bdf8;
       --border-subtle: rgba(148, 163, 184, 0.16);
     }
     body {
@@ -31,7 +28,7 @@
       user-select: none;
     }
     .glass-card {
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(30, 41, 59, 0.88);
       backdrop-filter: blur(12px);
       border: 1px solid var(--border-subtle);
     }
@@ -70,64 +67,75 @@
     }
   </style>
 </head>
-<body class="flex flex-col items-center justify-between px-3 py-3 sm:py-5">
-  <div class="w-full max-w-[460px] flex flex-col gap-2.5">
-    <!-- Header Bar -->
-    <header class="flex items-center justify-between px-1">
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-lg">
+<body class="flex flex-col items-center justify-between px-3 py-2.5 sm:py-4">
+  <div class="w-full max-w-[460px] flex flex-col gap-2">
+    <!-- Header Bar with Live Ping -->
+    <header class="flex items-center justify-between px-0.5 gap-1">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-base shrink-0">
           ♟️
         </div>
-        <div>
-          <h1 class="text-base font-bold leading-tight tracking-tight text-white">Shashka O'yini</h1>
-          <p class="text-[11px] text-slate-400 leading-tight" id="modeSubtitle">Rus shashkasi • Botga qarshi</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold leading-tight text-white truncate">Shashka Arena</h1>
+            <span id="pingBadge" class="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">
+              ⚪ Lokal
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-tight truncate" id="modeSubtitle">Rus shashkasi • Botga qarshi</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
-        <button id="btnMultiplayer" title="Do'st bilan / Guruh" class="btn-tap bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30">
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btnMultiplayer" title="Do'st bilan / Guruh" class="btn-tap bg-emerald-500/20 border border-emerald-400/40 px-2 py-1.5 rounded-lg text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30">
           🌐 Onlayn
         </button>
-        <button id="btnTheme" title="Taxta mavzusi" class="btn-tap glass-card px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-700/70">
+        <button id="btnTheme" title="Taxta va Stikerlar" class="btn-tap glass-card px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-200 hover:bg-slate-700/70">
           🎨 Taxta
         </button>
-        <button id="btnSound" title="Ovoz" class="btn-tap glass-card px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-700/70">
+        <button id="btnChatToggle" title="Tez Chat" class="relative btn-tap glass-card px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-200 hover:bg-slate-700/70">
+          💬
+          <span id="chatUnreadDot" class="hidden absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 border border-slate-900"></span>
+        </button>
+        <button id="btnSound" title="Ovoz" class="btn-tap glass-card px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-200 hover:bg-slate-700/70">
           🔊
         </button>
-        <button id="btnSettings" title="Sozlamalar" class="btn-tap glass-card px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-200 hover:bg-slate-700/70">
+        <button id="btnSettings" title="Sozlamalar" class="btn-tap glass-card px-2 py-1.5 rounded-lg text-[11px] font-medium text-slate-200 hover:bg-slate-700/70">
           ⚙️
         </button>
       </div>
     </header>
 
-    <!-- Top Player Card (Black) -->
-    <div id="cardBlack" class="glass-card rounded-xl px-3 py-2 flex items-center justify-between transition-all">
+    <!-- Top Player Card (Always Opponent) -->
+    <div id="cardTop" class="glass-card rounded-xl px-3 py-2 flex items-center justify-between transition-all cursor-pointer hover:bg-slate-800/90" title="Profilni ko'rish uchun bosing">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-slate-700 to-slate-950 border-2 border-slate-500 shadow-inner flex items-center justify-center shrink-0">
+        <div id="avatarTop" class="w-8 h-8 rounded-full bg-gradient-to-br from-slate-700 to-slate-950 border-2 border-slate-500 shadow-inner flex items-center justify-center shrink-0 text-sm">
           <span class="w-3 h-3 rounded-full bg-slate-800 border border-slate-600"></span>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span id="nameBlack" class="text-sm font-semibold text-white truncate">Bot (O'rta)</span>
-            <span id="turnBadgeBlack" class="hidden w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="nameTop" class="text-sm font-semibold text-white truncate">Bot (O'rta)</span>
+            <span id="rankTop" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">[???]</span>
+            <span id="turnBadgeTop" class="hidden w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span>
           </div>
           <div class="text-[11px] text-slate-400 flex items-center gap-2">
-            <span id="countBlack">12 tosh</span>
+            <span id="countTop">12 tosh</span>
             <span class="text-slate-600">•</span>
-            <span id="capturedByBlack" class="text-slate-400">Urgan: 0</span>
+            <span id="capturedTop">Urgan: 0</span>
           </div>
         </div>
       </div>
-      <div class="text-right shrink-0">
-        <div id="statusBlack" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300">
-          Kutmoqda
+      <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+        <div id="timerTop" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-900/90 text-slate-200 border border-slate-700">
+          05:00
         </div>
+        <div id="statusTop" class="text-[10px] font-medium text-slate-400">Kutmoqda</div>
       </div>
     </div>
 
-    <!-- Status / Hint Banner -->
+    <!-- Status / Disconnect Banner -->
     <div id="statusBanner" class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700/60 text-xs">
-      <span id="statusText" class="text-sky-300 font-medium truncate">Navbat: Siz (Oq toshlar)</span>
+      <span id="statusText" class="text-sky-300 font-medium truncate">Navbat: Siz</span>
       <span id="moveCounter" class="text-slate-400 font-mono text-[11px] shrink-0 ml-2">Yurish: 0</span>
     </div>
 
@@ -136,53 +144,172 @@
       <canvas id="boardCanvas"></canvas>
     </div>
 
-    <!-- Bottom Player Card (White) -->
-    <div id="cardWhite" class="glass-card rounded-xl px-3 py-2 flex items-center justify-between transition-all active-turn-ring">
+    <!-- Bottom Player Card (Always Me / White in local) -->
+    <div id="cardBottom" class="glass-card rounded-xl px-3 py-2 flex items-center justify-between transition-all active-turn-ring cursor-pointer hover:bg-slate-800/90" title="Profil va VIP Rankni ko'rish">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-br from-white to-slate-300 border-2 border-slate-200 shadow flex items-center justify-center shrink-0">
+        <div id="avatarBottom" class="w-8 h-8 rounded-full bg-gradient-to-br from-white to-slate-300 border-2 border-slate-200 shadow flex items-center justify-center shrink-0 text-sm">
           <span class="w-3 h-3 rounded-full bg-white/80 border border-slate-300"></span>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <span id="nameWhite" class="text-sm font-semibold text-white truncate">Siz (Oq)</span>
-            <span id="turnBadgeWhite" class="w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span id="nameBottom" class="text-sm font-semibold text-white truncate">Siz</span>
+            <span id="rankBottom" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">[???]</span>
+            <span id="turnBadgeBottom" class="w-2 h-2 rounded-full bg-sky-400 pulse-dot"></span>
           </div>
           <div class="text-[11px] text-slate-400 flex items-center gap-2">
-            <span id="countWhite">12 tosh</span>
+            <span id="countBottom">12 tosh</span>
             <span class="text-slate-600">•</span>
-            <span id="capturedByWhite" class="text-slate-400">Urgan: 0</span>
+            <span id="capturedBottom">Urgan: 0</span>
           </div>
         </div>
       </div>
-      <div class="text-right shrink-0">
-        <div id="statusWhite" class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">
-          Sizning navbatingiz
+      <div class="text-right shrink-0 flex flex-col items-end gap-0.5">
+        <div id="timerBottom" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">
+          05:00
         </div>
+        <div id="statusBottom" class="text-[10px] font-medium text-sky-300">Navbat sizda</div>
       </div>
     </div>
 
     <!-- Action Controls -->
     <div class="grid grid-cols-3 gap-2">
-      <button id="btnUndo" class="btn-tap glass-card py-2.5 px-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/70 flex items-center justify-center gap-1.5">
+      <button id="btnUndo" class="btn-tap glass-card py-2 px-2 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/70 flex items-center justify-center gap-1.5">
         <span>↩️</span> <span>Orqaga</span>
       </button>
-      <button id="btnDraw" class="btn-tap glass-card py-2.5 px-2 rounded-xl text-xs font-semibold text-amber-200 hover:bg-slate-700/70 flex items-center justify-center gap-1.5">
+      <button id="btnDraw" class="btn-tap glass-card py-2 px-2 rounded-xl text-xs font-semibold text-amber-200 hover:bg-slate-700/70 flex items-center justify-center gap-1.5">
         <span>🤝</span> <span>Durrang</span>
       </button>
-      <button id="btnSurrender" class="btn-tap glass-card py-2.5 px-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-950/50 flex items-center justify-center gap-1.5">
+      <button id="btnSurrender" class="btn-tap glass-card py-2 px-2 rounded-xl text-xs font-semibold text-rose-300 hover:bg-rose-950/50 flex items-center justify-center gap-1.5">
         <span>🏳️</span> <span>Taslim</span>
       </button>
     </div>
 
-    <!-- Auto-move & New Game Row -->
+    <!-- Auto-move (Always OFF by default) & New Game Row -->
     <div class="grid grid-cols-2 gap-2">
-      <button id="btnAutoMove" class="btn-tap glass-card py-2.5 px-3 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/70 flex items-center justify-center gap-2">
+      <button id="btnAutoMove" class="btn-tap glass-card py-2 px-3 rounded-xl text-xs font-semibold text-slate-200 hover:bg-slate-700/70 flex items-center justify-center gap-2">
         <span>🤖</span>
-        <span>Avtoyurish: <span id="autoMoveState" class="text-emerald-400">ON</span></span>
+        <span>Avtoyurish: <span id="autoMoveState" class="text-rose-400">OFF</span></span>
       </button>
-      <button id="btnNewGame" class="btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20">
+      <button id="btnNewGame" class="btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-lg shadow-sky-500/20">
         <span>🔄</span> <span>Yangi o'yin</span>
       </button>
+    </div>
+  </div>
+
+  <!-- Board & Sticker Editor Modal (🎨 Taxta) -->
+  <div id="boardEditorModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">🎨 Taxta va Stikerlar</h2>
+        <button id="closeBoardEditor" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-300 mb-2">Taxta rangini tanlang</label>
+          <div id="themeGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="font-semibold text-slate-300">Dona stikeri (10 ta stiker)</label>
+            <span class="text-[10px] text-slate-400">Raqib tanlagani yopiladi</span>
+          </div>
+          <div id="stickerGrid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <button id="doneBoardEditor" class="mt-4 w-full btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
+        Tayyor
+      </button>
+    </div>
+  </div>
+
+  <!-- Chess.com Style Fast Chat Modal -->
+  <div id="chatModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-2 sm:p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-4 shadow-2xl border border-slate-700 flex flex-col h-[68vh] max-h-[460px]">
+      <div class="flex items-center justify-between pb-2.5 border-b border-slate-700/70">
+        <div class="flex items-center gap-2">
+          <span>💬</span>
+          <h2 class="text-sm font-bold text-white">Tez Chat (Chess.com uslubida)</h2>
+        </div>
+        <button id="closeChat" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">✕</button>
+      </div>
+
+      <div id="chatMessages" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs">
+        <div class="text-center text-[11px] text-slate-500">O'yin chatiga xush kelibsiz!</div>
+      </div>
+
+      <!-- Quick Chat Chips -->
+      <div class="flex gap-1.5 overflow-x-auto pb-2 pt-1">
+        <button class="quick-chat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200" data-msg="Salom! 👋">Salom! 👋</button>
+        <button class="quick-chat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200" data-msg="Yaxshi yurish! 🔥">Yaxshi yurish! 🔥</button>
+        <button class="quick-chat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200" data-msg="Omad! 🤝">Omad! 🤝</button>
+        <button class="quick-chat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200" data-msg="Tezroq! ⏱️">Tezroq! ⏱️</button>
+        <button class="quick-chat shrink-0 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-200" data-msg="Voy! 😅">Voy! 😅</button>
+      </div>
+
+      <div class="flex gap-1.5 pt-1 border-t border-slate-700/70">
+        <input id="chatInput" type="text" maxlength="140" placeholder="Xabar yozing..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        <button id="btnSendChat" class="btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3.5 py-2 rounded-xl text-xs">
+          Yuborish
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Profile & VIP Telegram Stars Rank Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-700">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-base font-bold text-white">👤 O'yinchi profili</h2>
+        <button id="closeProfile" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">✕</button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-700/70 flex items-center gap-3 mb-3">
+        <div id="profAvatar" class="w-12 h-12 rounded-full bg-sky-500/20 border-2 border-sky-400/50 flex items-center justify-center text-2xl shrink-0">♟️</div>
+        <div class="min-w-0 flex-1">
+          <div id="profName" class="text-sm font-bold text-white truncate">O'yinchi</div>
+          <div id="profRankLine" class="text-xs font-semibold text-amber-300 mt-0.5">[???] Rank yopiq</div>
+          <div id="profPointsLine" class="text-[11px] text-slate-400 mt-0.5">Achko: 0 / 10000</div>
+        </div>
+      </div>
+
+      <!-- Progress bar to 10000 -->
+      <div class="mb-3">
+        <div class="flex justify-between text-[10px] text-slate-400 mb-1">
+          <span>Mis → Kumush → Oltin → Olmos → Briliant</span>
+          <span id="profPct">0%</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <div id="profBar" class="h-full bg-gradient-to-r from-amber-500 via-sky-400 to-cyan-300 transition-all" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 text-center mb-4">
+        <div class="p-2 rounded-xl bg-slate-800/70 border border-slate-700/50">
+          <div id="profWins" class="text-sm font-bold text-emerald-400">0</div>
+          <div class="text-[10px] text-slate-400">G'alaba</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-800/70 border border-slate-700/50">
+          <div id="profLosses" class="text-sm font-bold text-rose-400">0</div>
+          <div class="text-[10px] text-slate-400">Mag'lubiyat</div>
+        </div>
+        <div class="p-2 rounded-xl bg-slate-800/70 border border-slate-700/50">
+          <div id="profSticker" class="text-sm font-bold text-white">⚪</div>
+          <div class="text-[10px] text-slate-400">Stiker</div>
+        </div>
+      </div>
+
+      <div id="vipUnlockBox" class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/30 space-y-2">
+        <div class="text-xs font-semibold text-amber-300">⭐ VIP Rank tizimi (Telegram Stars)</div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">
+          Oddiy o'yinchilarda <code class="text-amber-300">[???]</code> ko'rinadi. Telegram Stars orqali VIP ochsangiz, <strong>Mis, Kumush, Oltin, Olmos va Briliant (10 000 achko)</strong> unvonlari ochiladi!
+        </p>
+        <button id="btnBuyVip" class="w-full btn-tap bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-bold py-2 rounded-xl text-xs shadow-lg">
+          ⭐ VIP Rankni ochish (50 Stars)
+        </button>
+      </div>
     </div>
   </div>
 
@@ -230,7 +357,7 @@
         </div>
 
         <div class="pt-2 border-t border-slate-700/60 text-[11px] text-slate-400 leading-relaxed">
-          <strong class="text-slate-200">Qoidalar (Rus shashkasi):</strong> Oddiy tosh oldinga yuradi, oldinga va orqaga uradi. Damka (👑) diagonal bo'ylab istalgan katakka yuradi va uradi.
+          <strong class="text-slate-200">Qoidalar (Rus shashkasi):</strong> Siz tanlagan rangdagi donalar doim pastda bo'ladi. Damka (👑) diagonal bo'ylab istalgan masofaga yuradi va uradi.
         </div>
       </div>
 
@@ -240,23 +367,13 @@
     </div>
   </div>
 
-  <!-- Confirmation / Result Modal -->
-  <div id="dialogModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-slate-700 text-center">
-      <div id="dialogIcon" class="text-4xl mb-2">🏆</div>
-      <h3 id="dialogTitle" class="text-lg font-bold text-white mb-1">G'alaba!</h3>
-      <p id="dialogMessage" class="text-xs text-slate-300 mb-5 leading-relaxed">Siz raqibingizni mag'lub etdingiz.</p>
-      <div id="dialogButtons" class="flex gap-2 justify-center"></div>
-    </div>
-  </div>
-
-  <!-- Multiplayer / Group Lobby Modal -->
+  <!-- Multiplayer / Group / Auto-Matchmaking Modal -->
   <div id="multiModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass-card w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-700">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-700 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2">
           <span class="text-xl">🌐</span>
-          <h2 class="text-base font-bold text-white">Do'st va Guruh o'yini</h2>
+          <h2 class="text-base font-bold text-white">Onlayn / Do'st / Guruh</h2>
         </div>
         <button id="closeMulti" class="text-slate-400 hover:text-white text-lg leading-none px-2 py-1">✕</button>
       </div>
@@ -272,9 +389,20 @@
       </div>
 
       <div class="space-y-3 text-xs">
+        <!-- Auto Matchmaking (PvP ON) -->
+        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/30 space-y-2">
+          <div class="font-semibold text-sky-300">⚡ Avto-dushman topish (PvP)</div>
+          <button id="btnAutoMatch" class="w-full btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2 rounded-xl text-xs">
+            🔍 Tasodifiy raqib izlash (PvP ON)
+          </button>
+          <div id="matchStatus" class="hidden text-[11px] text-amber-300 text-center font-medium">
+            Raqib qidirilmoqda...
+          </div>
+        </div>
+
         <!-- Create Room -->
         <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60 space-y-2">
-          <div class="font-semibold text-sky-300">1. Yangi xona ochish (Oq toshlar)</div>
+          <div class="font-semibold text-emerald-300">1. Do'st uchun xona ochish (Oq toshlar)</div>
           <button id="btnCreateRoom" class="w-full btn-tap bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 rounded-xl text-xs">
             ✨ Xona yaratish va havola olish
           </button>
@@ -285,7 +413,7 @@
             </div>
             <div class="grid grid-cols-2 gap-1.5">
               <button id="btnCopyInvite" class="btn-tap glass-card py-1.5 px-2 rounded-lg font-semibold text-slate-200 hover:bg-slate-700">
-                📋 Nusxalash
+                📋 Havolani nusxalash
               </button>
               <button id="btnShareTg" class="btn-tap bg-sky-500/20 border border-sky-400/40 py-1.5 px-2 rounded-lg font-semibold text-sky-300 hover:bg-sky-500/30">
                 ✈️ Telegramda ulashish
@@ -296,35 +424,43 @@
 
         <!-- Join Room -->
         <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-700/60 space-y-2">
-          <div class="font-semibold text-amber-300">2. Do'st xonasiga kirish (Qora toshlar)</div>
+          <div class="font-semibold text-amber-300">2. Xonaga kirish (Qora toshlar)</div>
           <div class="flex gap-1.5">
             <input id="joinCodeInput" type="text" maxlength="12" placeholder="Kod: SH-4829" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-400 uppercase font-mono" />
-            <button id="btnJoinRoom" class="btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs">
+            <button id="btnJoinRoom" class="btn-tap bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold px-4 py-2 rounded-xl text-xs">
               Kirish
             </button>
           </div>
         </div>
 
         <p class="text-[11px] text-slate-400 leading-relaxed">
-          💡 Guruhda <code class="text-sky-300">/shashka</code> buyrug'i orqali ham o'yin boshlash mumkin. Serverga ulanganda harakatlar real vaqtda sinxronlanadi.
+          💡 Guruhda <code class="text-sky-300">/shashka</code> yozib o'yin oching — kim kirsa guruh xabari avtomatik yangilanadi!
         </p>
       </div>
     </div>
   </div>
 
+  <!-- Confirmation / Result Modal -->
+  <div id="dialogModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-slate-700 text-center">
+      <div id="dialogIcon" class="text-4xl mb-2">🏆</div>
+      <h3 id="dialogTitle" class="text-lg font-bold text-white mb-1">G'alaba!</h3>
+      <p id="dialogMessage" class="text-xs text-slate-300 mb-5 leading-relaxed">O'yin tugadi.</p>
+      <div id="dialogButtons" class="flex gap-2 justify-center"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
-  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-800/95 border border-sky-400/40 text-xs font-semibold text-white shadow-xl">
+  <div id="toastBox" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-800/95 border border-sky-400/40 text-xs font-semibold text-white shadow-xl text-center max-w-[90vw]">
   </div>
 
   <script>
-    // --- Telegram WebApp Integration (Safe Fallback) ---
+    // --- Telegram WebApp Integration ---
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) {
-      try {
-        tg.ready();
-        tg.expand();
-      } catch (e) {}
+      try { tg.ready(); tg.expand(); } catch (e) {}
     }
+    const BOT_USERNAME = (window.__BOT_USERNAME__ || new URLSearchParams(location.search).get('bot') || "uz_shashka_arena_bot").replace(/^@/, '');
 
     function haptic(type) {
       if (!tg || !tg.HapticFeedback) return;
@@ -335,7 +471,7 @@
       } catch (e) {}
     }
 
-    // --- Sound Engine (Web Audio API) ---
+    // --- Sound Engine ---
     let soundEnabled = true;
     let audioCtx = null;
     function ensureAudio() {
@@ -343,9 +479,7 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (AC) audioCtx = new AC();
       }
-      if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
     }
     function playTone(freq, duration, type = 'sine', vol = 0.12) {
       if (!soundEnabled) return;
@@ -368,34 +502,52 @@
     function sfxCapture() { playTone(440, 0.11, 'square', 0.09); setTimeout(() => playTone(580, 0.1, 'triangle', 0.1), 50); }
     function sfxKing() { playTone(523, 0.12, 'sine', 0.12); setTimeout(() => playTone(659, 0.14, 'sine', 0.12), 90); setTimeout(() => playTone(784, 0.2, 'sine', 0.14), 180); }
 
-    // --- Themes ---
+    // --- Themes & 10 Stickers ---
     const THEMES = [
-      { name: 'Klassik Yog\'och', light: '#ecd6b4', dark: '#8d5b3c', border: '#5c3a24', coord: '#d4b48c' },
-      { name: 'Telegram Tungi', light: '#334155', dark: '#1e293b', border: '#0f172a', coord: '#64748b' },
-      { name: 'Zumrad Taxta', light: '#e8efe5', dark: '#4f7c5b', border: '#2e4e37', coord: '#a7c4ad' }
+      { name: "Klassik Yog'och", light: '#ecd6b4', dark: '#8d5b3c' },
+      { name: "Telegram Tungi", light: '#334155', dark: '#1e293b' },
+      { name: "Zumrad Taxta", light: '#e8efe5', dark: '#4f7c5b' },
+      { name: "Qirollik Ko'k", light: '#dbeafe', dark: '#2563eb' },
+      { name: "Marmar", light: '#f1f5f9', dark: '#64748b' }
+    ];
+    const STICKERS = [
+      { id: '', label: 'Oddiy', icon: '⚪' },
+      { id: '🔥', label: 'Olov', icon: '🔥' },
+      { id: '❄️', label: 'Muz', icon: '❄️' },
+      { id: '🐉', label: 'Ajdar', icon: '🐉' },
+      { id: '🦁', label: 'Sher', icon: '🦁' },
+      { id: '⚡', label: 'Chaqmoq', icon: '⚡' },
+      { id: '💎', label: 'Olmos', icon: '💎' },
+      { id: '🥷', label: 'Ninja', icon: '🥷' },
+      { id: '👽', label: 'Kosmos', icon: '👽' },
+      { id: '🦊', label: 'Tulki', icon: '🦊' },
+      { id: '🦅', label: 'Burgut', icon: '🦅' }
     ];
     let themeIdx = 0;
+    let mySticker = '';
+    let oppSticker = '';
+
+    // --- VIP Rank System ---
+    function getRankInfo(vip, points) {
+      if (!vip) return { badge: '[???]', title: 'Rank yopiq (VIP kerak)', color: 'text-slate-300' };
+      const pts = Math.min(10000, Math.max(0, points || 0));
+      if (pts >= 8000) return { badge: '💠 Briliant', title: 'Briliant (Max)', color: 'text-cyan-300' };
+      if (pts >= 5000) return { badge: '💎 Olmos', title: 'Olmos', color: 'text-sky-300' };
+      if (pts >= 2500) return { badge: '🥇 Oltin', title: 'Oltin', color: 'text-amber-300' };
+      if (pts >= 1000) return { badge: '🥈 Kumush', title: 'Kumush', color: 'text-slate-200' };
+      return { badge: '🥉 Mis', title: 'Mis', color: 'text-orange-300' };
+    }
 
     // --- Game State ---
     const WHITE = 'w';
     const BLACK = 'b';
     let board = [];
     let turn = WHITE;
-    let gameMode = 'bot'; // 'bot', 'pvp', or 'online'
-    let myColor = WHITE; // used in 'online' mode
-    let roomId = null;
-    let ws = null;
-    let opponentName = "Raqib";
-    let tgUserName = "Siz";
-    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
-      const u = tg.initDataUnsafe.user;
-      tgUserName = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || "Siz";
-    }
-    const tgUserEl = document.getElementById('tgUserLabel');
-    if (tgUserEl) tgUserEl.textContent = tgUserName;
-    let botDifficulty = 2; // 1, 2, 3
+    let gameMode = 'bot'; // 'bot', 'pvp', 'online'
+    let myColor = WHITE;
+    let botDifficulty = 2;
     let forcedCapture = true;
-    let autoMove = true;
+    let autoMove = false; // ALWAYS OFF by default!
     let selected = null;
     let lockedPiece = null;
     let validMoves = [];
@@ -404,12 +556,45 @@
     let history = [];
     let botTimer = null;
 
+    // Online / Match / Timers
+    let roomId = null;
+    let ws = null;
+    let matchWs = null;
+    let pingInterval = null;
+    let clockInterval = null;
+    let disconnectInterval = null;
+    let whiteTime = 300; // 5 min
+    let blackTime = 300;
+    let disconnectCountdown = 0;
+
+    let tgUserId = 0;
+    let tgUserName = "Siz";
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      const u = tg.initDataUnsafe.user;
+      tgUserId = u.id || 0;
+      tgUserName = [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || "Siz";
+    }
+    document.getElementById('tgUserLabel').textContent = tgUserName;
+
+    let myProfile = { name: tgUserName, vip: false, points: 0, wins: 0, losses: 0, sticker: '' };
+    let oppProfile = { name: "Bot (O'rta)", vip: false, points: 0, wins: 0, losses: 0, sticker: '' };
+
     try {
       const savedTheme = localStorage.getItem('shashka_theme');
       if (savedTheme !== null) themeIdx = parseInt(savedTheme, 10) % THEMES.length;
+      const savedSticker = localStorage.getItem('shashka_sticker');
+      if (savedSticker !== null) { mySticker = savedSticker; myProfile.sticker = savedSticker; }
+      const savedProf = localStorage.getItem('shashka_profile');
+      if (savedProf) {
+        const parsed = JSON.parse(savedProf);
+        myProfile = { ...myProfile, ...parsed, name: tgUserName };
+      }
     } catch (e) {}
 
-    // --- Elements ---
+    function saveLocalProfile() {
+      try { localStorage.setItem('shashka_profile', JSON.stringify(myProfile)); } catch (e) {}
+    }
+
     const canvas = document.getElementById('boardCanvas');
     const ctx = canvas.getContext('2d');
     const wrapper = document.getElementById('boardWrapper');
@@ -417,13 +602,12 @@
     function isWhite(p) { return p === 'w' || p === 'W'; }
     function isBlack(p) { return p === 'b' || p === 'B'; }
     function isKing(p) { return p === 'W' || p === 'B'; }
-    function pieceOwner(p) {
-      if (!p) return null;
-      return isWhite(p) ? WHITE : BLACK;
-    }
+    function pieceOwner(p) { return !p ? null : (isWhite(p) ? WHITE : BLACK); }
+    function isFlipped() { return gameMode === 'online' && myColor === BLACK; }
 
     function initBoard() {
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+      if (disconnectInterval) { clearInterval(disconnectInterval); disconnectInterval = null; }
       board = Array.from({ length: 8 }, () => Array(8).fill(0));
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
@@ -440,27 +624,56 @@
       moveCount = 0;
       gameOver = false;
       history = [];
+      whiteTime = 300;
+      blackTime = 300;
+      startClock();
       updateUI();
       drawBoard();
       checkAutoMove();
     }
 
-    function cloneBoard(b) {
-      return b.map(row => row.slice());
+    function startClock() {
+      if (clockInterval) clearInterval(clockInterval);
+      clockInterval = setInterval(() => {
+        if (gameOver) return;
+        if (gameMode === 'online' && oppProfile.name === "Raqib kutilmoqda...") return;
+        if (turn === WHITE) {
+          whiteTime = Math.max(0, whiteTime - 1);
+          if (whiteTime === 0) { endGame(BLACK, "Oq toshlarning vaqti tugadi!"); return; }
+        } else {
+          blackTime = Math.max(0, blackTime - 1);
+          if (blackTime === 0) { endGame(WHITE, "Qora toshlarning vaqti tugadi!"); return; }
+        }
+        renderTimers();
+      }, 1000);
     }
 
-    // --- Russian Checkers Move Generation ---
+    function fmtTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderTimers() {
+      const flipped = isFlipped();
+      const topTime = flipped ? whiteTime : blackTime;
+      const botTime = flipped ? blackTime : whiteTime;
+      document.getElementById('timerTop').textContent = fmtTime(topTime);
+      document.getElementById('timerBottom').textContent = fmtTime(botTime);
+    }
+
+    function cloneBoard(b) { return b.map(row => row.slice()); }
+
+    // --- Russian Checkers Rules ---
     function getCaptureMovesForPiece(b, r, c) {
       const p = b[r][c];
       if (!p) return [];
       const owner = pieceOwner(p);
       const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
       const moves = [];
-
       if (!isKing(p)) {
         for (const [dr, dc] of dirs) {
-          const mr = r + dr, mc = c + dc;
-          const lr = r + 2 * dr, lc = c + 2 * dc;
+          const mr = r + dr, mc = c + dc, lr = r + 2 * dr, lc = c + 2 * dc;
           if (lr >= 0 && lr < 8 && lc >= 0 && lc < 8) {
             const mid = b[mr][mc];
             if (mid && pieceOwner(mid) !== owner && b[lr][lc] === 0) {
@@ -470,22 +683,13 @@
         }
       } else {
         for (const [dr, dc] of dirs) {
-          let cr = r + dr, cc = c + dc;
-          let enemy = null;
+          let cr = r + dr, cc = c + dc, enemy = null;
           while (cr >= 0 && cr < 8 && cc >= 0 && cc < 8) {
             const cell = b[cr][cc];
-            if (cell === 0) {
-              if (enemy) {
-                moves.push({ fromR: r, fromC: c, toR: cr, toC: cc, captured: enemy });
-              }
-            } else if (pieceOwner(cell) === owner) {
-              break;
-            } else {
-              if (enemy) break;
-              enemy = { r: cr, c: cc };
-            }
-            cr += dr;
-            cc += dc;
+            if (cell === 0) { if (enemy) moves.push({ fromR: r, fromC: c, toR: cr, toC: cc, captured: enemy }); }
+            else if (pieceOwner(cell) === owner) break;
+            else { if (enemy) break; enemy = { r: cr, c: cc }; }
+            cr += dr; cc += dc;
           }
         }
       }
@@ -497,7 +701,6 @@
       if (!p) return [];
       const owner = pieceOwner(p);
       const moves = [];
-
       if (!isKing(p)) {
         const dr = owner === WHITE ? -1 : 1;
         for (const dc of [-1, 1]) {
@@ -507,13 +710,11 @@
           }
         }
       } else {
-        const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
-        for (const [dr, dc] of dirs) {
+        for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
           let nr = r + dr, nc = c + dc;
           while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && b[nr][nc] === 0) {
             moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captured: null });
-            nr += dr;
-            nc += dc;
+            nr += dr; nc += dc;
           }
         }
       }
@@ -521,11 +722,8 @@
     }
 
     function getAllLegalMoves(b, player, onlyPiece = null) {
-      let captures = [];
-      let quiets = [];
-      if (onlyPiece) {
-        return getCaptureMovesForPiece(b, onlyPiece.r, onlyPiece.c);
-      }
+      if (onlyPiece) return getCaptureMovesForPiece(b, onlyPiece.r, onlyPiece.c);
+      let captures = [], quiets = [];
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           if (pieceOwner(b[r][c]) === player) {
@@ -542,9 +740,7 @@
       const nb = cloneBoard(b);
       let p = nb[move.fromR][move.fromC];
       nb[move.fromR][move.fromC] = 0;
-      if (move.captured) {
-        nb[move.captured.r][move.captured.c] = 0;
-      }
+      if (move.captured) nb[move.captured.r][move.captured.c] = 0;
       let promoted = false;
       if (p === 'w' && move.toR === 0) { p = 'W'; promoted = true; }
       if (p === 'b' && move.toR === 7) { p = 'B'; promoted = true; }
@@ -552,50 +748,38 @@
       return { board: nb, promoted };
     }
 
-    function executeMove(move, isBot = false) {
+    function executeMove(move, isRemoteOrBot = false) {
       if (gameOver) return;
-      if (!lockedPiece) {
-        history.push({
-          board: cloneBoard(board),
-          turn,
-          moveCount
-        });
-      }
-
+      if (!lockedPiece) history.push({ board: cloneBoard(board), turn, moveCount });
       const res = applyMoveToBoard(board, move);
       board = res.board;
 
+      if (gameMode === 'online' && !isRemoteOrBot && ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify({ type: 'move', move, whiteTime, blackTime })); } catch (e) {}
+      }
+
       if (move.captured) {
-        sfxCapture();
-        haptic('capture');
+        sfxCapture(); haptic('capture');
         const nextCaps = getCaptureMovesForPiece(board, move.toR, move.toC);
         if (nextCaps.length > 0) {
           lockedPiece = { r: move.toR, c: move.toC };
           selected = { r: move.toR, c: move.toC };
           validMoves = nextCaps;
           if (res.promoted) sfxKing();
-          updateUI();
-          drawBoard();
-          if (isBot) {
-            botTimer = setTimeout(() => {
-              const best = chooseBestBotCapture(nextCaps);
-              executeMove(best, true);
-            }, 340);
-          } else {
+          updateUI(); drawBoard();
+          if (isRemoteOrBot && gameMode === 'bot') {
+            botTimer = setTimeout(() => executeMove(chooseBestBotCapture(nextCaps), true), 340);
+          } else if (!isRemoteOrBot) {
             checkAutoMove();
           }
           return;
         }
       } else {
-        sfxMove();
-        haptic('impact');
+        sfxMove(); haptic('impact');
       }
 
       if (res.promoted) sfxKing();
-
-      lockedPiece = null;
-      selected = null;
-      validMoves = [];
+      lockedPiece = null; selected = null; validMoves = [];
       moveCount++;
       turn = turn === WHITE ? BLACK : WHITE;
 
@@ -604,13 +788,7 @@
         endGame(turn === WHITE ? BLACK : WHITE, "Raqibda yurish qolmadi!");
         return;
       }
-
-      updateUI();
-      drawBoard();
-
-      if (gameMode === 'online' && !isBot && ws && ws.readyState === 1) {
-        try { ws.send(JSON.stringify({ type: 'move', move })); } catch (e) {}
-      }
+      updateUI(); drawBoard();
       if (gameMode === 'bot' && turn === BLACK && !gameOver) {
         botTimer = setTimeout(runBotTurn, 380);
       } else {
@@ -624,24 +802,22 @@
       if (gameMode === 'online' && turn !== myColor) return;
       const all = getAllLegalMoves(board, turn, lockedPiece);
       if (all.length === 1) {
-        botTimer = setTimeout(() => {
-          if (!gameOver) executeMove(all[0], false);
-        }, 280);
+        botTimer = setTimeout(() => { if (!gameOver) executeMove(all[0], false); }, 280);
       }
     }
 
-    // --- Smart Bot (Minimax with Alpha-Beta) ---
+    // --- Bot AI ---
     function evaluateBoard(b) {
       let score = 0;
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const p = b[r][c];
           if (!p) continue;
-          const centerBonus = (c >= 2 && c <= 5 && r >= 2 && r <= 5) ? 0.15 : 0;
-          if (p === 'b') score += 1 + r * 0.05 + centerBonus;
-          else if (p === 'B') score += 3.2 + centerBonus;
-          else if (p === 'w') score -= 1 + (7 - r) * 0.05 + centerBonus;
-          else if (p === 'W') score -= 3.2 + centerBonus;
+          const cb = (c >= 2 && c <= 5 && r >= 2 && r <= 5) ? 0.15 : 0;
+          if (p === 'b') score += 1 + r * 0.05 + cb;
+          else if (p === 'B') score += 3.2 + cb;
+          else if (p === 'w') score -= 1 + (7 - r) * 0.05 + cb;
+          else if (p === 'W') score -= 3.2 + cb;
         }
       }
       return score;
@@ -654,17 +830,13 @@
         if (moves.length === 0) return maximizing ? -100 - depth : 100 + depth;
         return evaluateBoard(b);
       }
-
       if (maximizing) {
         let best = -Infinity;
         for (const m of moves) {
           const res = applyMoveToBoard(b, m);
-          let val;
-          if (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0) {
-            val = minimax(res.board, depth, alpha, beta, true, { r: m.toR, c: m.toC });
-          } else {
-            val = minimax(res.board, depth - 1, alpha, beta, false, null);
-          }
+          const val = (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0)
+            ? minimax(res.board, depth, alpha, beta, true, { r: m.toR, c: m.toC })
+            : minimax(res.board, depth - 1, alpha, beta, false, null);
           if (val > best) best = val;
           if (best > alpha) alpha = best;
           if (beta <= alpha) break;
@@ -674,12 +846,9 @@
         let best = Infinity;
         for (const m of moves) {
           const res = applyMoveToBoard(b, m);
-          let val;
-          if (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0) {
-            val = minimax(res.board, depth, alpha, beta, false, { r: m.toR, c: m.toC });
-          } else {
-            val = minimax(res.board, depth - 1, alpha, beta, true, null);
-          }
+          const val = (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0)
+            ? minimax(res.board, depth, alpha, beta, false, { r: m.toR, c: m.toC })
+            : minimax(res.board, depth - 1, alpha, beta, true, null);
           if (val < best) best = val;
           if (best < beta) beta = best;
           if (beta <= alpha) break;
@@ -690,8 +859,7 @@
 
     function chooseBestBotCapture(moves) {
       if (botDifficulty === 1) return moves[Math.floor(Math.random() * moves.length)];
-      let bestMove = moves[0];
-      let bestVal = -Infinity;
+      let bestMove = moves[0], bestVal = -Infinity;
       for (const m of moves) {
         const res = applyMoveToBoard(board, m);
         const val = minimax(res.board, botDifficulty, -Infinity, Infinity, false, null);
@@ -703,37 +871,25 @@
     function runBotTurn() {
       if (gameOver || turn !== BLACK) return;
       const moves = getAllLegalMoves(board, BLACK);
-      if (moves.length === 0) {
-        endGame(WHITE, "Botda yurish qolmadi!");
-        return;
-      }
+      if (moves.length === 0) { endGame(WHITE, "Botda yurish qolmadi!"); return; }
       if (botDifficulty === 1 && Math.random() < 0.45) {
         executeMove(moves[Math.floor(Math.random() * moves.length)], true);
         return;
       }
       const depth = botDifficulty === 1 ? 1 : (botDifficulty === 2 ? 2 : 3);
-      let bestVal = -Infinity;
-      let bestMoves = [];
+      let bestVal = -Infinity, bestMoves = [];
       for (const m of moves) {
         const res = applyMoveToBoard(board, m);
-        let val;
-        if (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0) {
-          val = minimax(res.board, depth, -Infinity, Infinity, true, { r: m.toR, c: m.toC });
-        } else {
-          val = minimax(res.board, depth, -Infinity, Infinity, false, null);
-        }
-        if (val > bestVal) {
-          bestVal = val;
-          bestMoves = [m];
-        } else if (Math.abs(val - bestVal) < 0.01) {
-          bestMoves.push(m);
-        }
+        const val = (m.captured && getCaptureMovesForPiece(res.board, m.toR, m.toC).length > 0)
+          ? minimax(res.board, depth, -Infinity, Infinity, true, { r: m.toR, c: m.toC })
+          : minimax(res.board, depth, -Infinity, Infinity, false, null);
+        if (val > bestVal) { bestVal = val; bestMoves = [m]; }
+        else if (Math.abs(val - bestVal) < 0.01) bestMoves.push(m);
       }
-      const chosen = bestMoves[Math.floor(Math.random() * bestMoves.length)];
-      executeMove(chosen, true);
+      executeMove(bestMoves[Math.floor(Math.random() * bestMoves.length)], true);
     }
 
-    // --- Canvas Rendering ---
+    // --- Canvas Rendering (With Board Flipping & Stickers) ---
     function resizeCanvas() {
       const rect = wrapper.getBoundingClientRect();
       const dpr = window.devicePixelRatio || 1;
@@ -748,6 +904,7 @@
       if (!size) return;
       const cell = size / 8;
       const theme = THEMES[themeIdx];
+      const flipped = isFlipped();
 
       ctx.clearRect(0, 0, size, size);
 
@@ -756,52 +913,52 @@
         : [];
       const hasMandatoryCapture = forcedCapture && allTurnMoves.some(m => m.captured);
 
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
+      for (let sr = 0; sr < 8; sr++) {
+        for (let sc = 0; sc < 8; sc++) {
+          const r = flipped ? 7 - sr : sr;
+          const c = flipped ? 7 - sc : sc;
           const isDark = (r + c) % 2 === 1;
           ctx.fillStyle = isDark ? theme.dark : theme.light;
-          ctx.fillRect(c * cell, r * cell, cell, cell);
+          ctx.fillRect(sc * cell, sr * cell, cell, cell);
 
-          if (c === 0) {
-            ctx.fillStyle = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)';
+          if (sc === 0) {
+            ctx.fillStyle = isDark ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.38)';
             ctx.font = `600 ${Math.max(9, cell * 0.19)}px Inter, sans-serif`;
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'top';
-            ctx.fillText(String(8 - r), c * cell + 3, r * cell + 3);
+            ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+            ctx.fillText(String(8 - r), sc * cell + 3, sr * cell + 3);
           }
-          if (r === 7) {
-            ctx.fillStyle = isDark ? 'rgba(255,255,255,0.4)' : 'rgba(0,0,0,0.35)';
+          if (sr === 7) {
+            ctx.fillStyle = isDark ? 'rgba(255,255,255,0.42)' : 'rgba(0,0,0,0.38)';
             ctx.font = `600 ${Math.max(9, cell * 0.19)}px Inter, sans-serif`;
-            ctx.textAlign = 'right';
-            ctx.textBaseline = 'bottom';
-            ctx.fillText('ABCDEFGH'[c], (c + 1) * cell - 3, (r + 1) * cell - 2);
+            ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+            ctx.fillText('ABCDEFGH'[c], (sc + 1) * cell - 3, (sr + 1) * cell - 2);
           }
 
           if (selected && selected.r === r && selected.c === c) {
             ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
-            ctx.fillRect(c * cell, r * cell, cell, cell);
+            ctx.fillRect(sc * cell, sr * cell, cell, cell);
           } else if (hasMandatoryCapture && allTurnMoves.some(m => m.fromR === r && m.fromC === c)) {
-            ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)';
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
             ctx.lineWidth = 2.5;
-            ctx.strokeRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4);
+            ctx.strokeRect(sc * cell + 2, sr * cell + 2, cell - 4, cell - 4);
           }
         }
       }
 
       for (const m of validMoves) {
-        const cx = (m.toC + 0.5) * cell;
-        const cy = (m.toR + 0.5) * cell;
+        const sr = flipped ? 7 - m.toR : m.toR;
+        const sc = flipped ? 7 - m.toC : m.toC;
+        const cx = (sc + 0.5) * cell;
+        const cy = (sr + 0.5) * cell;
         ctx.beginPath();
         if (m.captured) {
           ctx.arc(cx, cy, cell * 0.22, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.75)';
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.8)';
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#fff';
-          ctx.stroke();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
         } else {
           ctx.arc(cx, cy, cell * 0.16, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
           ctx.fill();
         }
       }
@@ -810,101 +967,95 @@
         for (let c = 0; c < 8; c++) {
           const p = board[r][c];
           if (!p) continue;
-          const cx = (c + 0.5) * cell;
-          const cy = (r + 0.5) * cell;
-          const radius = cell * 0.37;
+          const sr = flipped ? 7 - r : r;
+          const sc = flipped ? 7 - c : c;
+          const cx = (sc + 0.5) * cell;
+          const cy = (sr + 0.5) * cell;
+          const radius = cell * 0.38;
           const white = isWhite(p);
+          const owner = white ? WHITE : BLACK;
+          const pieceSticker = (owner === (gameMode === 'online' ? myColor : WHITE)) ? mySticker : oppSticker;
 
           ctx.beginPath();
           ctx.arc(cx, cy + 2.5, radius, 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
           ctx.fill();
 
-          const grad = ctx.createRadialGradient(
-            cx - radius * 0.3, cy - radius * 0.3, radius * 0.1,
-            cx, cy, radius
-          );
+          const grad = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.3, radius * 0.1, cx, cy, radius);
           if (white) {
-            grad.addColorStop(0, '#ffffff');
-            grad.addColorStop(0.75, '#e2e8f0');
-            grad.addColorStop(1, '#94a3b8');
+            grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.75, '#e2e8f0'); grad.addColorStop(1, '#94a3b8');
           } else {
-            grad.addColorStop(0, '#475569');
-            grad.addColorStop(0.65, '#1e293b');
-            grad.addColorStop(1, '#020617');
+            grad.addColorStop(0, '#475569'); grad.addColorStop(0.65, '#1e293b'); grad.addColorStop(1, '#020617');
           }
-
           ctx.beginPath();
           ctx.arc(cx, cy, radius, 0, Math.PI * 2);
           ctx.fillStyle = grad;
           ctx.fill();
 
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius * 0.74, 0, Math.PI * 2);
-          ctx.strokeStyle = white ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.28)';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(cx, cy, radius * 0.44, 0, Math.PI * 2);
-          ctx.stroke();
+          if (pieceSticker) {
+            ctx.font = `${Math.round(cell * 0.46)}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(pieceSticker, cx, cy + 1);
+          } else {
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 0.74, 0, Math.PI * 2);
+            ctx.strokeStyle = white ? 'rgba(148, 163, 184, 0.55)' : 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius * 0.44, 0, Math.PI * 2);
+            ctx.stroke();
+          }
 
           if (isKing(p)) {
+            const kx = pieceSticker ? cx + radius * 0.55 : cx;
+            const ky = pieceSticker ? cy - radius * 0.55 : cy;
+            const kr = pieceSticker ? radius * 0.36 : radius * 0.34;
             ctx.beginPath();
-            ctx.arc(cx, cy, radius * 0.34, 0, Math.PI * 2);
+            ctx.arc(kx, ky, kr, 0, Math.PI * 2);
             ctx.fillStyle = '#fbbf24';
             ctx.fill();
-            ctx.font = `${Math.round(cell * 0.34)}px sans-serif`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
+            ctx.font = `${Math.round(cell * (pieceSticker ? 0.24 : 0.34))}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillStyle = '#0f172a';
-            ctx.fillText('👑', cx, cy + 1);
+            ctx.fillText('👑', kx, ky + 1);
           }
         }
       }
     }
 
-    // --- Board Interaction ---
+    // --- Board Click (Mapped with Flip) ---
     canvas.addEventListener('click', (e) => {
       if (gameOver) return;
       if (gameMode === 'bot' && turn === BLACK) return;
-      if (gameMode === 'online' && turn !== myColor) {
-        showToast("Hozir raqibning navbati!");
-        return;
-      }
+      if (gameMode === 'online' && turn !== myColor) { showToast("Hozir raqibning navbati!"); return; }
       ensureAudio();
 
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
       const cell = rect.width / 8;
-      const c = Math.floor(x / cell);
-      const r = Math.floor(y / cell);
-      if (r < 0 || r >= 8 || c < 0 || c >= 8) return;
+      const sc = Math.floor((e.clientX - rect.left) / cell);
+      const sr = Math.floor((e.clientY - rect.top) / cell);
+      if (sr < 0 || sr >= 8 || sc < 0 || sc >= 8) return;
+
+      const flipped = isFlipped();
+      const r = flipped ? 7 - sr : sr;
+      const c = flipped ? 7 - sc : sc;
 
       const move = validMoves.find(m => m.toR === r && m.toC === c);
-      if (move) {
-        executeMove(move, false);
-        return;
-      }
-
+      if (move) { executeMove(move, false); return; }
       if (lockedPiece) return;
 
       if (pieceOwner(board[r][c]) === turn) {
         const allMoves = getAllLegalMoves(board, turn);
-        const pieceMoves = allMoves.filter(m => m.fromR === r && m.fromC === c);
         selected = { r, c };
-        validMoves = pieceMoves;
+        validMoves = allMoves.filter(m => m.fromR === r && m.fromC === c);
         haptic('impact');
         drawBoard();
       } else {
-        selected = null;
-        validMoves = [];
-        drawBoard();
+        selected = null; validMoves = []; drawBoard();
       }
     });
 
-    // --- UI Updates & Modals ---
+    // --- UI Updates (Always Your Color at Bottom) ---
     function updateUI() {
       let wCount = 0, bCount = 0;
       for (let r = 0; r < 8; r++) {
@@ -913,57 +1064,81 @@
           else if (isBlack(board[r][c])) bCount++;
         }
       }
-      document.getElementById('countWhite').textContent = `${wCount} tosh`;
-      document.getElementById('countBlack').textContent = `${bCount} tosh`;
-      document.getElementById('capturedByWhite').textContent = `Urgan: ${12 - bCount}`;
-      document.getElementById('capturedByBlack').textContent = `Urgan: ${12 - wCount}`;
+      const flipped = isFlipped();
+      const myPiecesCount = flipped ? bCount : wCount;
+      const oppPiecesCount = flipped ? wCount : bCount;
+      const myCaptured = flipped ? (12 - wCount) : (12 - bCount);
+      const oppCaptured = flipped ? (12 - bCount) : (12 - wCount);
+
+      document.getElementById('countBottom').textContent = `${myPiecesCount} tosh`;
+      document.getElementById('countTop').textContent = `${oppPiecesCount} tosh`;
+      document.getElementById('capturedBottom').textContent = `Urgan: ${myCaptured}`;
+      document.getElementById('capturedTop').textContent = `Urgan: ${oppCaptured}`;
       document.getElementById('moveCounter').textContent = `Yurish: ${moveCount}`;
 
       const diffNames = { 1: 'Oson', 2: "O'rta", 3: 'Qiyin' };
-      if (gameMode === 'online') {
-        document.getElementById('nameWhite').textContent = myColor === WHITE ? `${tgUserName} (Siz)` : opponentName;
-        document.getElementById('nameBlack').textContent = myColor === BLACK ? `${tgUserName} (Siz)` : opponentName;
-        document.getElementById('modeSubtitle').textContent = `Onlayn • Xona: ${roomId || '—'}`;
+      if (gameMode === 'bot') {
+        oppProfile.name = `Bot (${diffNames[botDifficulty]})`;
+        document.getElementById('modeSubtitle').textContent = `Rus shashkasi • Botga qarshi`;
+      } else if (gameMode === 'pvp') {
+        oppProfile.name = "2-o'yinchi (Qora)";
+        document.getElementById('modeSubtitle').textContent = `Rus shashkasi • 2 o'yinchi`;
       } else {
-        document.getElementById('nameBlack').textContent =
-          gameMode === 'bot' ? `Bot (${diffNames[botDifficulty]})` : "2-o'yinchi (Qora)";
-        document.getElementById('nameWhite').textContent =
-          gameMode === 'bot' ? "Siz (Oq)" : "1-o'yinchi (Oq)";
-        document.getElementById('modeSubtitle').textContent =
-          `Rus shashkasi • ${gameMode === 'bot' ? 'Botga qarshi' : "2 o'yinchi"}`;
+        document.getElementById('modeSubtitle').textContent = `Onlayn • Xona: ${roomId || '—'}`;
       }
 
-      const cardW = document.getElementById('cardWhite');
-      const cardB = document.getElementById('cardBlack');
-      const badgeW = document.getElementById('turnBadgeWhite');
-      const badgeB = document.getElementById('turnBadgeBlack');
-      const stW = document.getElementById('statusWhite');
-      const stB = document.getElementById('statusBlack');
+      document.getElementById('nameBottom').textContent = `${myProfile.name} (Siz)`;
+      document.getElementById('nameTop').textContent = oppProfile.name;
+
+      const myRank = getRankInfo(myProfile.vip, myProfile.points);
+      const oppRank = getRankInfo(oppProfile.vip, oppProfile.points);
+      const rb = document.getElementById('rankBottom');
+      const rt = document.getElementById('rankTop');
+      rb.textContent = myRank.badge;
+      rb.className = `px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 border border-slate-700 ${myRank.color}`;
+      rt.textContent = oppRank.badge;
+      rt.className = `px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 border border-slate-700 ${oppRank.color}`;
+
+      // Avatar colors match actual piece color!
+      const avB = document.getElementById('avatarBottom');
+      const avT = document.getElementById('avatarTop');
+      const bottomIsWhite = !flipped;
+      avB.className = bottomIsWhite
+        ? "w-8 h-8 rounded-full bg-gradient-to-br from-white to-slate-300 border-2 border-slate-200 shadow flex items-center justify-center shrink-0 text-sm"
+        : "w-8 h-8 rounded-full bg-gradient-to-br from-slate-700 to-slate-950 border-2 border-slate-500 shadow-inner flex items-center justify-center shrink-0 text-sm";
+      avT.className = !bottomIsWhite
+        ? "w-8 h-8 rounded-full bg-gradient-to-br from-white to-slate-300 border-2 border-slate-200 shadow flex items-center justify-center shrink-0 text-sm"
+        : "w-8 h-8 rounded-full bg-gradient-to-br from-slate-700 to-slate-950 border-2 border-slate-500 shadow-inner flex items-center justify-center shrink-0 text-sm";
+      avB.innerHTML = mySticker ? mySticker : '';
+      avT.innerHTML = oppSticker ? oppSticker : '';
+
+      const isMyTurn = (gameMode === 'online') ? (turn === myColor) : (turn === WHITE || gameMode === 'pvp');
+      const bottomActive = (gameMode === 'pvp') ? (turn === WHITE) : isMyTurn;
+
+      const cardB = document.getElementById('cardBottom');
+      const cardT = document.getElementById('cardTop');
+      const badgeB = document.getElementById('turnBadgeBottom');
+      const badgeT = document.getElementById('turnBadgeTop');
+      const stB = document.getElementById('statusBottom');
+      const stT = document.getElementById('statusTop');
       const banner = document.getElementById('statusText');
 
-      if (turn === WHITE) {
-        cardW.classList.add('active-turn-ring');
-        cardB.classList.remove('active-turn-ring');
-        badgeW.classList.remove('hidden');
-        badgeB.classList.add('hidden');
-        stW.textContent = lockedPiece ? "Davom eting (Urish)" : "Navbat sizda";
-        stW.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30";
-        stB.textContent = "Kutmoqda";
-        stB.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-400";
-        banner.textContent = lockedPiece
-          ? "🔥 Ketma-ket urish! Davom eting"
-          : `Navbat: ${gameMode === 'bot' ? 'Siz (Oq toshlar)' : "1-o'yinchi (Oq)"}`;
+      if (bottomActive) {
+        cardB.classList.add('active-turn-ring'); cardT.classList.remove('active-turn-ring');
+        badgeB.classList.remove('hidden'); badgeT.classList.add('hidden');
+        stB.textContent = lockedPiece ? "Ketma-ket urish!" : "Navbat sizda";
+        stB.className = "text-[10px] font-semibold text-sky-300";
+        stT.textContent = "Kutmoqda"; stT.className = "text-[10px] font-medium text-slate-400";
+        banner.textContent = lockedPiece ? "🔥 Ketma-ket urish! Davom eting" : `Navbat: ${myProfile.name} (${bottomIsWhite ? 'Oq' : 'Qora'})`;
       } else {
-        cardB.classList.add('active-turn-ring');
-        cardW.classList.remove('active-turn-ring');
-        badgeB.classList.remove('hidden');
-        badgeW.classList.add('hidden');
-        stB.textContent = gameMode === 'bot' ? "O'ylamoqda..." : "Navbat sizda";
-        stB.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30";
-        stW.textContent = "Kutmoqda";
-        stW.className = "text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-400";
-        banner.textContent = `Navbat: ${gameMode === 'bot' ? 'Bot (Qora toshlar)' : "2-o'yinchi (Qora)"}`;
+        cardT.classList.add('active-turn-ring'); cardB.classList.remove('active-turn-ring');
+        badgeT.classList.remove('hidden'); badgeB.classList.add('hidden');
+        stT.textContent = gameMode === 'bot' ? "O'ylamoqda..." : "Navbat raqibda";
+        stT.className = "text-[10px] font-semibold text-sky-300";
+        stB.textContent = "Kutmoqda"; stB.className = "text-[10px] font-medium text-slate-400";
+        banner.textContent = `Navbat: ${oppProfile.name} (${!bottomIsWhite ? 'Oq' : 'Qora'})`;
       }
+      renderTimers();
     }
 
     function showDialog(icon, title, message, buttons) {
@@ -974,8 +1149,7 @@
       box.innerHTML = '';
       buttons.forEach(btn => {
         const b = document.createElement('button');
-        b.className = btn.cls;
-        b.textContent = btn.label;
+        b.className = btn.cls; b.textContent = btn.label;
         b.addEventListener('click', () => {
           document.getElementById('dialogModal').classList.add('hidden');
           if (btn.onClick) btn.onClick();
@@ -986,48 +1160,193 @@
     }
 
     function endGame(winner, reason) {
+      if (gameOver) return;
       gameOver = true;
-      haptic('win');
-      sfxKing();
-      updateUI();
-      drawBoard();
-      let title = "O'yin tugadi!";
-      let icon = "🏆";
-      if (winner === 'draw') {
-        title = "Durrang!";
-        icon = "🤝";
-      } else if (winner === WHITE) {
-        title = gameMode === 'bot' ? "Siz yutdingiz!" : "Oq toshlar g'olib!";
-      } else {
-        title = gameMode === 'bot' ? "Bot yutdi!" : "Qora toshlar g'olib!";
-        icon = gameMode === 'bot' ? "🤖" : "🏆";
+      if (clockInterval) clearInterval(clockInterval);
+      if (disconnectInterval) clearInterval(disconnectInterval);
+      haptic('win'); sfxKing();
+
+      const iWon = (gameMode === 'online' && winner === myColor) || (gameMode === 'bot' && winner === WHITE);
+      const iLost = (gameMode === 'online' && winner !== 'draw' && winner !== myColor) || (gameMode === 'bot' && winner === BLACK);
+      if (iWon) {
+        myProfile.wins += 1;
+        myProfile.points = Math.min(10000, myProfile.points + (gameMode === 'online' ? 120 : 40));
+        saveLocalProfile();
+      } else if (iLost) {
+        myProfile.losses += 1;
+        myProfile.points = Math.max(0, myProfile.points - 20);
+        saveLocalProfile();
       }
+      if (gameMode === 'online' && ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify({ type: 'game_over', winner, reason })); } catch (e) {}
+      }
+
+      updateUI(); drawBoard();
+      let title = "O'yin tugadi!", icon = "🏆";
+      if (winner === 'draw') { title = "Durrang!"; icon = "🤝"; }
+      else if (iWon || (gameMode === 'pvp' && winner === WHITE)) { title = gameMode === 'pvp' ? "Oq toshlar g'olib!" : "Siz yutdingiz!"; }
+      else { title = gameMode === 'bot' ? "Bot yutdi!" : (gameMode === 'pvp' ? "Qora toshlar g'olib!" : `${oppProfile.name} yutdi!`); icon = gameMode === 'bot' ? "🤖" : "🏆"; }
+
       document.getElementById('statusText').textContent = `${title} (${reason})`;
       showDialog(icon, title, reason, [
-        {
-          label: "Yana o'ynash",
-          cls: "btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs",
-          onClick: initBoard
-        },
-        {
-          label: "Yopish",
-          cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs"
-        }
+        { label: "Yana o'ynash", cls: "btn-tap bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs", onClick: () => {
+          if (gameMode === 'online' && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'rematch' }));
+          initBoard();
+        }},
+        { label: "Yopish", cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs" }
       ]);
     }
 
-    // --- Button Listeners ---
+    // --- Board & Sticker Editor (🎨 Taxta) ---
+    function renderBoardEditor() {
+      const tgEl = document.getElementById('themeGrid');
+      tgEl.innerHTML = '';
+      THEMES.forEach((t, idx) => {
+        const active = idx === themeIdx;
+        const btn = document.createElement('button');
+        btn.className = `btn-tap p-2 rounded-xl border text-left flex items-center gap-2 ${active ? 'border-sky-400 bg-sky-500/20 text-white' : 'border-slate-700 bg-slate-800/80 text-slate-300'}`;
+        btn.innerHTML = `<span class="w-5 h-5 rounded flex overflow-hidden shrink-0 border border-slate-600"><span style="background:${t.light};width:50%"></span><span style="background:${t.dark};width:50%"></span></span><span class="text-[11px] font-semibold truncate">${t.name}</span>`;
+        btn.addEventListener('click', () => {
+          themeIdx = idx;
+          try { localStorage.setItem('shashka_theme', String(idx)); } catch (e) {}
+          renderBoardEditor(); drawBoard();
+        });
+        tgEl.appendChild(btn);
+      });
+
+      const sgEl = document.getElementById('stickerGrid');
+      sgEl.innerHTML = '';
+      STICKERS.forEach(st => {
+        const lockedByOpp = st.id !== '' && oppSticker === st.id;
+        const active = mySticker === st.id;
+        const btn = document.createElement('button');
+        btn.disabled = lockedByOpp;
+        btn.className = `btn-tap p-2 rounded-xl border flex flex-col items-center gap-0.5 ${lockedByOpp ? 'opacity-35 cursor-not-allowed border-rose-500/40 bg-slate-900' : (active ? 'border-emerald-400 bg-emerald-500/20 text-white' : 'border-slate-700 bg-slate-800/80 text-slate-300')}`;
+        btn.innerHTML = `<span class="text-lg">${st.icon}</span><span class="text-[10px] truncate w-full text-center">${lockedByOpp ? 'Band' : st.label}</span>`;
+        if (!lockedByOpp) {
+          btn.addEventListener('click', () => {
+            mySticker = st.id;
+            myProfile.sticker = st.id;
+            saveLocalProfile();
+            if (gameMode === 'online' && ws && ws.readyState === 1) {
+              try { ws.send(JSON.stringify({ type: 'sticker', sticker: st.id })); } catch (e) {}
+            }
+            renderBoardEditor(); updateUI(); drawBoard();
+          });
+        }
+        sgEl.appendChild(btn);
+      });
+    }
+
     document.getElementById('btnTheme').addEventListener('click', () => {
-      themeIdx = (themeIdx + 1) % THEMES.length;
-      try { localStorage.setItem('shashka_theme', String(themeIdx)); } catch (e) {}
-      drawBoard();
+      renderBoardEditor();
+      document.getElementById('boardEditorModal').classList.remove('hidden');
+    });
+    document.getElementById('closeBoardEditor').addEventListener('click', () => document.getElementById('boardEditorModal').classList.add('hidden'));
+    document.getElementById('doneBoardEditor').addEventListener('click', () => document.getElementById('boardEditorModal').classList.add('hidden'));
+
+    // --- Fast Chess.com-style Chat ---
+    const chatModal = document.getElementById('chatModal');
+    function appendChatMsg(sender, text, isMe) {
+      const box = document.getElementById('chatMessages');
+      const row = document.createElement('div');
+      row.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+      const bubble = document.createElement('div');
+      bubble.className = isMe
+        ? "max-w-[82%] px-3 py-1.5 rounded-2xl rounded-br-sm bg-sky-500 text-slate-950 font-medium"
+        : "max-w-[82%] px-3 py-1.5 rounded-2xl rounded-bl-sm bg-slate-800 border border-slate-700 text-slate-100";
+      bubble.innerHTML = `<div class="text-[10px] opacity-70 font-bold mb-0.5">${sender}</div><div></div>`;
+      bubble.querySelector('div:last-child').textContent = text;
+      row.appendChild(bubble);
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+      if (!isMe && chatModal.classList.contains('hidden')) {
+        document.getElementById('chatUnreadDot').classList.remove('hidden');
+      }
+    }
+
+    function sendChatText(text) {
+      const clean = text.trim();
+      if (!clean) return;
+      appendChatMsg(myProfile.name, clean, true);
+      if (gameMode === 'online' && ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify({ type: 'chat', sender: myProfile.name, text: clean })); } catch (e) {}
+      }
+    }
+
+    document.getElementById('btnChatToggle').addEventListener('click', () => {
+      chatModal.classList.remove('hidden');
+      document.getElementById('chatUnreadDot').classList.add('hidden');
+    });
+    document.getElementById('closeChat').addEventListener('click', () => chatModal.classList.add('hidden'));
+    document.getElementById('btnSendChat').addEventListener('click', () => {
+      const inp = document.getElementById('chatInput');
+      sendChatText(inp.value);
+      inp.value = '';
+    });
+    document.getElementById('chatInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        sendChatText(e.target.value);
+        e.target.value = '';
+      }
+    });
+    document.querySelectorAll('.quick-chat').forEach(btn => {
+      btn.addEventListener('click', () => sendChatText(btn.dataset.msg));
     });
 
+    // --- Profile & VIP Telegram Stars Modal ---
+    function openProfileModal(prof) {
+      const r = getRankInfo(prof.vip, prof.points);
+      document.getElementById('profName').textContent = prof.name;
+      document.getElementById('profRankLine').textContent = `${r.badge} — ${r.title}`;
+      document.getElementById('profPointsLine').textContent = `Achko: ${prof.points || 0} / 10000`;
+      const pct = Math.min(100, Math.round(((prof.points || 0) / 10000) * 100));
+      document.getElementById('profPct').textContent = `${pct}%`;
+      document.getElementById('profBar').style.width = `${pct}%`;
+      document.getElementById('profWins').textContent = prof.wins || 0;
+      document.getElementById('profLosses').textContent = prof.losses || 0;
+      document.getElementById('profSticker').textContent = prof.sticker || '⚪';
+      document.getElementById('profAvatar').textContent = prof.sticker || '♟️';
+      document.getElementById('vipUnlockBox').style.display = (prof === myProfile && !myProfile.vip) ? 'block' : 'none';
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+    document.getElementById('cardBottom').addEventListener('click', () => openProfileModal(myProfile));
+    document.getElementById('cardTop').addEventListener('click', () => openProfileModal(oppProfile));
+    document.getElementById('closeProfile').addEventListener('click', () => document.getElementById('profileModal').classList.add('hidden'));
+
+    document.getElementById('btnBuyVip').addEventListener('click', async () => {
+      const canFetch = location.protocol === 'https:' && location.hostname && !location.hostname.includes('googleusercontent');
+      if (!canFetch || !tg || !tg.openInvoice) {
+        showToast("VIP Stars to'lovi Telegram Mini App ichida ishlaydi!");
+        return;
+      }
+      try {
+        const resp = await fetch(`/api/create_vip_invoice?user_id=${tgUserId}`);
+        const data = await resp.json();
+        if (data.invoice_url) {
+          tg.openInvoice(data.invoice_url, (status) => {
+            if (status === 'paid') {
+              myProfile.vip = true;
+              myProfile.points = Math.max(myProfile.points, 500);
+              saveLocalProfile();
+              updateUI();
+              openProfileModal(myProfile);
+              showToast("⭐ VIP Rank muvaffaqiyatli ochildi!");
+            }
+          });
+        } else {
+          showToast("Invoice yaratib bo'lmadi.");
+        }
+      } catch (e) {
+        showToast("Server bilan ulanishda xato.");
+      }
+    });
+
+    // --- Other Controls ---
     document.getElementById('btnSound').addEventListener('click', (e) => {
       soundEnabled = !soundEnabled;
       e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
     });
-
     document.getElementById('btnAutoMove').addEventListener('click', () => {
       autoMove = !autoMove;
       const el = document.getElementById('autoMoveState');
@@ -1035,70 +1354,47 @@
       el.className = autoMove ? 'text-emerald-400' : 'text-rose-400';
       if (autoMove) checkAutoMove();
     });
-
     document.getElementById('btnNewGame').addEventListener('click', () => {
+      if (gameMode === 'online' && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'rematch' }));
       initBoard();
     });
-
     document.getElementById('btnUndo').addEventListener('click', () => {
+      if (gameMode === 'online') { showToast("Onlayn o'yinda orqaga qaytarib bo'lmaydi!"); return; }
       if (history.length === 0 || gameOver) return;
       if (botTimer) { clearTimeout(botTimer); botTimer = null; }
       let snap = history.pop();
-      if (gameMode === 'bot' && snap.turn === BLACK && history.length > 0) {
-        snap = history.pop();
-      }
-      board = snap.board;
-      turn = snap.turn;
-      moveCount = snap.moveCount;
-      selected = null;
-      lockedPiece = null;
-      validMoves = [];
-      updateUI();
-      drawBoard();
+      if (gameMode === 'bot' && snap.turn === BLACK && history.length > 0) snap = history.pop();
+      board = snap.board; turn = snap.turn; moveCount = snap.moveCount;
+      selected = null; lockedPiece = null; validMoves = [];
+      updateUI(); drawBoard();
     });
-
     document.getElementById('btnSurrender').addEventListener('click', () => {
       if (gameOver) return;
       showDialog("🏳️", "Taslim bo'lasizmi?", "Joriy o'yin raqib foydasiga yakunlanadi.", [
-        {
-          label: "Ha, taslimman",
-          cls: "btn-tap bg-rose-500 hover:bg-rose-400 text-white font-bold py-2 px-4 rounded-xl text-xs",
-          onClick: () => endGame(turn === WHITE ? BLACK : WHITE, "O'yinchi taslim bo'ldi")
-        },
-        {
-          label: "Bekor qilish",
-          cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs"
-        }
+        { label: "Ha, taslimman", cls: "btn-tap bg-rose-500 hover:bg-rose-400 text-white font-bold py-2 px-4 rounded-xl text-xs", onClick: () => {
+          if (gameMode === 'online' && ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'surrender' }));
+          endGame(gameMode === 'online' ? (myColor === WHITE ? BLACK : WHITE) : (turn === WHITE ? BLACK : WHITE), "O'yinchi taslim bo'ldi");
+        }},
+        { label: "Bekor qilish", cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs" }
       ]);
     });
-
     document.getElementById('btnDraw').addEventListener('click', () => {
       if (gameOver) return;
       showDialog("🤝", "Durrang taklifi", "O'yinni durrang bilan yakunlashni xohlaysizmi?", [
-        {
-          label: "Durrangga rozi",
-          cls: "btn-tap bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs",
-          onClick: () => endGame('draw', "Tomonlar durrangga kelishdi")
-        },
-        {
-          label: "Davom etish",
-          cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs"
-        }
+        { label: "Durrangga rozi", cls: "btn-tap bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold py-2 px-4 rounded-xl text-xs", onClick: () => endGame('draw', "Tomonlar durrangga kelishdi") },
+        { label: "Davom etish", cls: "btn-tap glass-card text-slate-200 font-semibold py-2 px-4 rounded-xl text-xs" }
       ]);
     });
 
     // --- Settings Modal ---
     const settingsModal = document.getElementById('settingsModal');
-    let tempMode = gameMode;
-    let tempDiff = botDifficulty;
-    let tempForced = forcedCapture;
-
+    let tempMode = gameMode, tempDiff = botDifficulty, tempForced = forcedCapture;
     function refreshSettingsUI() {
       document.querySelectorAll('.mode-opt').forEach(btn => {
         const active = btn.dataset.mode === tempMode;
         btn.className = active
-          ? "mode-opt btn-tap py-2 px-3 rounded-xl border text-xs font-semibold bg-sky-500/20 border-sky-400 text-sky-300"
-          : "mode-opt btn-tap py-2 px-3 rounded-xl border text-xs font-semibold bg-slate-800 border-slate-700 text-slate-300";
+          ? "mode-opt btn-tap py-2 px-2 rounded-xl border text-[11px] font-semibold bg-sky-500/20 border-sky-400 text-sky-300"
+          : "mode-opt btn-tap py-2 px-2 rounded-xl border text-[11px] font-semibold bg-slate-800 border-slate-700 text-slate-300";
       });
       document.getElementById('difficultySection').style.display = tempMode === 'bot' ? 'block' : 'none';
       document.querySelectorAll('.diff-opt').forEach(btn => {
@@ -1113,70 +1409,49 @@
         ? "btn-tap px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
         : "btn-tap px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700";
     }
-
     document.getElementById('btnSettings').addEventListener('click', () => {
-      tempMode = gameMode;
-      tempDiff = botDifficulty;
-      tempForced = forcedCapture;
-      refreshSettingsUI();
-      settingsModal.classList.remove('hidden');
+      tempMode = gameMode; tempDiff = botDifficulty; tempForced = forcedCapture;
+      refreshSettingsUI(); settingsModal.classList.remove('hidden');
     });
     document.getElementById('closeSettings').addEventListener('click', () => settingsModal.classList.add('hidden'));
-    document.querySelectorAll('.mode-opt').forEach(btn => {
-      btn.addEventListener('click', () => { tempMode = btn.dataset.mode; refreshSettingsUI(); });
-    });
-    document.querySelectorAll('.diff-opt').forEach(btn => {
-      btn.addEventListener('click', () => { tempDiff = Number(btn.dataset.diff); refreshSettingsUI(); });
-    });
-    document.getElementById('toggleForcedCapture').addEventListener('click', () => {
-      tempForced = !tempForced;
-      refreshSettingsUI();
-    });
+    document.querySelectorAll('.mode-opt').forEach(btn => btn.addEventListener('click', () => { tempMode = btn.dataset.mode; refreshSettingsUI(); }));
+    document.querySelectorAll('.diff-opt').forEach(btn => btn.addEventListener('click', () => { tempDiff = Number(btn.dataset.diff); refreshSettingsUI(); }));
+    document.getElementById('toggleForcedCapture').addEventListener('click', () => { tempForced = !tempForced; refreshSettingsUI(); });
     document.getElementById('applySettings').addEventListener('click', () => {
       const modeChanged = gameMode !== tempMode || botDifficulty !== tempDiff;
-      gameMode = tempMode;
-      botDifficulty = tempDiff;
-      forcedCapture = tempForced;
+      if (tempMode === 'online' && !roomId) {
+        settingsModal.classList.add('hidden');
+        document.getElementById('multiModal').classList.remove('hidden');
+        return;
+      }
+      gameMode = tempMode; botDifficulty = tempDiff; forcedCapture = tempForced;
       settingsModal.classList.add('hidden');
-      if (modeChanged) initBoard();
-      else { updateUI(); drawBoard(); }
+      if (modeChanged) initBoard(); else { updateUI(); drawBoard(); }
     });
 
-    // --- Toast & Clipboard ---
+    // --- Toast, Copy & Telegram Share (Fixed!) ---
     let toastTimer = null;
     function showToast(msg) {
       const el = document.getElementById('toastBox');
       el.textContent = msg;
       el.classList.remove('hidden');
       if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
     }
-
     function copyTextSafe(text) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast("Havola nusxalandi!")).catch(() => fallbackCopy(text));
-      } else {
-        fallbackCopy(text);
-      }
+      } else fallbackCopy(text);
     }
     function fallbackCopy(text) {
       try {
         const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast("Havola nusxalandi!");
-      } catch (e) {
-        showToast("Nusxalab bo'lmadi");
-      }
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+        document.body.removeChild(ta); showToast("Havola nusxalandi!");
+      } catch (e) { showToast("Nusxalab bo'lmadi"); }
     }
 
-    // --- Multiplayer & Room Logic ---
-    const multiModal = document.getElementById('multiModal');
     function genRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let out = 'SH-';
@@ -1184,48 +1459,104 @@
       return out;
     }
 
-    function getInviteLink(code) {
-      if (tg && location.hostname && !location.hostname.includes('googleusercontent')) {
-        return `${location.origin}${location.pathname}?room=${code}`;
+    function getTelegramInviteLink(code) {
+      return `https://t.me/${BOT_USERNAME}?startapp=${code}`;
+    }
+
+    // --- WebSocket Multiplayer, Ping & Disconnect Timer ---
+    function canUseRemote() {
+      return location.protocol === 'https:' && location.hostname && !location.hostname.includes('googleusercontent');
+    }
+
+    function updatePingUI(ms) {
+      const el = document.getElementById('pingBadge');
+      if (ms === null) {
+        el.textContent = '⚪ Lokal';
+        el.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-slate-800 text-slate-300 border border-slate-700 shrink-0';
+      } else if (ms < 120) {
+        el.textContent = `🟢 ${ms}ms`;
+        el.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shrink-0';
+      } else {
+        el.textContent = `🟡 ${ms}ms`;
+        el.className = 'px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0';
       }
-      return `https://t.me/ShashkaOnlineBot?startapp=${code}`;
     }
 
     function connectRoom(code, color) {
       roomId = code.toUpperCase();
       myColor = color;
       gameMode = 'online';
-      opponentName = "Raqib kutilmoqda...";
+      oppSticker = '';
+      oppProfile = { name: "Raqib kutilmoqda...", vip: false, points: 0, wins: 0, losses: 0, sticker: '' };
       initBoard();
 
       const badge = document.getElementById('wsBadge');
-      const canConnectWs = location.protocol === 'https:' && location.hostname && !location.hostname.includes('googleusercontent');
-      if (!canConnectWs) {
+      if (!canUseRemote()) {
         badge.textContent = "Lokal ko'rish";
         badge.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-300";
-        showToast(`Xona ${roomId} tayyor! Real o'yin uchun bot serverga joylang.`);
+        updatePingUI(null);
+        showToast(`Xona ${roomId} tayyor!`);
         return;
       }
 
       try {
         if (ws) ws.close();
+        if (pingInterval) clearInterval(pingInterval);
         const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        ws = new WebSocket(`${wsProto}//${location.host}/ws/${roomId}?name=${encodeURIComponent(tgUserName)}&color=${color}`);
+        const q = `name=${encodeURIComponent(myProfile.name)}&color=${color}&uid=${tgUserId}&vip=${myProfile.vip ? 1 : 0}&pts=${myProfile.points}&sticker=${encodeURIComponent(mySticker)}`;
+        ws = new WebSocket(`${wsProto}//${location.host}/ws/${roomId}?${q}`);
         badge.textContent = "Ulanmoqda...";
+
         ws.onopen = () => {
           badge.textContent = "Onlayn ✓";
           badge.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-500/20 text-emerald-300";
           showToast(`Xona ${roomId} ga ulandi!`);
+          pingInterval = setInterval(() => {
+            if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'ping', t: Date.now() }));
+          }, 3000);
         };
+
         ws.onmessage = (ev) => {
           try {
             const data = JSON.parse(ev.data);
-            if (data.type === 'peer_joined') {
-              opponentName = data.name || "Do'stingiz";
-              updateUI();
-              showToast(`${opponentName} o'yinga qo'shildi!`);
+            if (data.type === 'pong' && data.t) {
+              updatePingUI(Math.max(1, Date.now() - data.t));
+            } else if (data.type === 'peer_joined') {
+              if (disconnectInterval) { clearInterval(disconnectInterval); disconnectInterval = null; }
+              oppProfile = {
+                name: data.name || "Do'stingiz",
+                vip: !!data.vip,
+                points: data.points || 0,
+                wins: data.wins || 0,
+                losses: data.losses || 0,
+                sticker: data.sticker || ''
+              };
+              oppSticker = data.sticker || '';
+              updateUI(); drawBoard();
+              showToast(`${oppProfile.name} o'yinga qo'shildi!`);
+            } else if (data.type === 'peer_left') {
+              if (!gameOver) {
+                disconnectCountdown = 30;
+                if (disconnectInterval) clearInterval(disconnectInterval);
+                disconnectInterval = setInterval(() => {
+                  disconnectCountdown--;
+                  document.getElementById('statusText').textContent = `⚠️ Raqib chiqib ketdi... ${disconnectCountdown}s`;
+                  if (disconnectCountdown <= 0) {
+                    clearInterval(disconnectInterval);
+                    endGame(myColor, "Raqib o'yindan chiqib ketdi");
+                  }
+                }, 1000);
+              }
             } else if (data.type === 'move' && data.move) {
+              if (typeof data.whiteTime === 'number') whiteTime = data.whiteTime;
+              if (typeof data.blackTime === 'number') blackTime = data.blackTime;
               executeMove(data.move, true);
+            } else if (data.type === 'sticker') {
+              oppSticker = data.sticker || '';
+              oppProfile.sticker = oppSticker;
+              updateUI(); drawBoard();
+            } else if (data.type === 'chat') {
+              appendChatMsg(data.sender || oppProfile.name, data.text, false);
             } else if (data.type === 'surrender') {
               endGame(myColor, "Raqib taslim bo'ldi");
             } else if (data.type === 'rematch') {
@@ -1234,19 +1565,44 @@
             }
           } catch (e) {}
         };
+
         ws.onclose = () => {
+          if (pingInterval) clearInterval(pingInterval);
           badge.textContent = "Uzildi";
           badge.className = "px-2 py-0.5 rounded-md text-[10px] font-semibold bg-rose-500/20 text-rose-300";
+          updatePingUI(null);
         };
       } catch (e) {}
     }
 
-    document.getElementById('btnMultiplayer').addEventListener('click', () => {
-      multiModal.classList.remove('hidden');
+    // Auto-Matchmaking (PvP ON)
+    document.getElementById('btnAutoMatch').addEventListener('click', () => {
+      const st = document.getElementById('matchStatus');
+      st.classList.remove('hidden');
+      if (!canUseRemote()) {
+        st.textContent = "Serverga ulanganda tasodifiy raqib topiladi.";
+        return;
+      }
+      try {
+        if (matchWs) matchWs.close();
+        const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        matchWs = new WebSocket(`${wsProto}//${location.host}/ws/matchmake?name=${encodeURIComponent(myProfile.name)}`);
+        st.textContent = "⏳ Raqib qidirilmoqda...";
+        matchWs.onmessage = (ev) => {
+          const data = JSON.parse(ev.data);
+          if (data.type === 'matched') {
+            st.classList.add('hidden');
+            document.getElementById('multiModal').classList.add('hidden');
+            matchWs.close();
+            connectRoom(data.room, data.color);
+          }
+        };
+      } catch (e) {}
     });
-    document.getElementById('closeMulti').addEventListener('click', () => {
-      multiModal.classList.add('hidden');
-    });
+
+    const multiModal = document.getElementById('multiModal');
+    document.getElementById('btnMultiplayer').addEventListener('click', () => multiModal.classList.remove('hidden'));
+    document.getElementById('closeMulti').addEventListener('click', () => multiModal.classList.add('hidden'));
     document.getElementById('btnCreateRoom').addEventListener('click', () => {
       const code = genRoomCode();
       document.getElementById('roomCodeDisplay').textContent = code;
@@ -1255,18 +1611,18 @@
     });
     document.getElementById('btnCopyInvite').addEventListener('click', () => {
       const code = document.getElementById('roomCodeDisplay').textContent;
-      copyTextSafe(`Shashka o'ynaymizmi? Xona: ${code}
-${getInviteLink(code)}`);
+      copyTextSafe(`♟️ Men bilan Shashka o'yna! Xona: ${code}\n${getTelegramInviteLink(code)}`);
     });
     document.getElementById('btnShareTg').addEventListener('click', () => {
       const code = document.getElementById('roomCodeDisplay').textContent;
-      const url = getInviteLink(code);
-      const text = encodeURIComponent(`♟️ Men bilan Shashka o'yna! Xona kodi: ${code}`);
-      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${text}`;
+      const link = getTelegramInviteLink(code);
+      const text = `♟️ Men bilan Shashka o'yna! Xona kodi: ${code}`;
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
       if (tg && tg.openTelegramLink) {
         try { tg.openTelegramLink(shareUrl); return; } catch (e) {}
       }
-      copyTextSafe(`${url}`);
+      window.open(shareUrl, '_blank');
+      copyTextSafe(`${text}\n${link}`);
     });
     document.getElementById('btnJoinRoom').addEventListener('click', () => {
       const val = document.getElementById('joinCodeInput').value.trim().toUpperCase();
@@ -1279,7 +1635,8 @@ ${getInviteLink(code)}`);
     const urlParams = new URLSearchParams(location.search);
     const startRoom = urlParams.get('room') || (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param);
     if (startRoom) {
-      setTimeout(() => connectRoom(startRoom, BLACK), 150);
+      const colorParam = urlParams.get('color') === 'w' ? WHITE : BLACK;
+      setTimeout(() => connectRoom(startRoom, colorParam), 150);
     }
 
     window.addEventListener('resize', resizeCanvas);

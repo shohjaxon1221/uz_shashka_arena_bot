@@ -2,9 +2,8 @@ import asyncio
 import json
 import os
 import secrets
-import string
 from contextlib import asynccontextmanager
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandStart
@@ -15,18 +14,42 @@ from aiogram.types import (
     InlineQuery,
     InlineQueryResultArticle,
     InputTextMessageContent,
+    LabeledPrice,
     Message,
+    PreCheckoutQuery,
     WebAppInfo,
 )
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
 load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 WEBAPP_URL = os.getenv("WEBAPP_URL", "https://example.com").rstrip("/")
-BOT_USERNAME = os.getenv("BOT_USERNAME", "ShashkaOnlineBot").lstrip("@")
+BOT_USERNAME = os.getenv("BOT_USERNAME", "uz_shashka_arena_bot").lstrip("@")
+PLAYERS_FILE = "players.json"
+
+
+def load_players() -> dict:
+    if os.path.exists(PLAYERS_FILE):
+        try:
+            with open(PLAYERS_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {}
+
+
+def save_players(data: dict):
+    try:
+        with open(PLAYERS_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
+players_db: dict = load_players()
 
 
 def gen_room_code() -> str:
@@ -34,35 +57,68 @@ def gen_room_code() -> str:
     return "SH-" + "".join(secrets.choice(chars) for _ in range(4))
 
 
-# --- In-Memory Multiplayer Rooms ---
-# rooms[room_id] = {"players": [(ws, name, color), ...]}
+# rooms[room_id] = [{"ws": WebSocket, "name": str, "color": str, "uid": str, ...}]
 rooms: Dict[str, List[dict]] = {}
-# group_lobbies[room_id] = {"white": (id, name) | None, "black": (id, name) | None}
+# group_lobbies[room_id] = {"chat_id": int, "message_id": int, "white": (id, name), "black": (id, name)|None, "status": str}
 group_lobbies: Dict[str, dict] = {}
+# matchmaking queue
+match_queue: List[dict] = []
 
+bot_instance: Optional[Bot] = None
 router = Router()
+
+
+async def update_group_lobby_message(room_code: str, status_line: str):
+    lobby = group_lobbies.get(room_code)
+    if not lobby or not bot_instance:
+        return
+    w_name = lobby["white"][1] if lobby.get("white") else "Kutilmoqda..."
+    b_name = lobby["black"][1] if lobby.get("black") else "Kutilmoqda..."
+    buttons = []
+    if not lobby.get("black"):
+        buttons.append([InlineKeyboardButton(text="⚫ Dushman bo'lib kirish (2-o'yinchi)", callback_data=f"join:{room_code}")])
+    buttons.append([InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")])
+    kb = InlineKeyboardMarkup(inline_keyboard=buttons)
+    text = (
+        f"♟️ <b>Guruh Shashka O'yini</b>\n"
+        f"🆔 Xona: <code>{room_code}</code>\n\n"
+        f"⚪ 1-o'yinchi: <b>{w_name}</b>\n"
+        f"⚫ 2-o'yinchi: <b>{b_name}</b>\n\n"
+        f"📢 Holat: <i>{status_line}</i>"
+    )
+    try:
+        await bot_instance.edit_message_text(
+            chat_id=lobby["chat_id"],
+            message_id=lobby["message_id"],
+            text=text,
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+    except Exception:
+        pass
 
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
     args = message.text.split(maxsplit=1)
     room_code = args[1].strip() if len(args) > 1 else gen_room_code()
-    app_url = f"{WEBAPP_URL}/?room={room_code}"
+    app_url = f"{WEBAPP_URL}/?room={room_code}&color=w&bot={BOT_USERNAME}"
+    share_link = f"https://t.me/{BOT_USERNAME}?startapp={room_code}"
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="♟️ Shashkani ochish", web_app=WebAppInfo(url=app_url))],
             [
                 InlineKeyboardButton(
                     text="👥 Do'stni taklif qilish",
-                    url=f"https://t.me/share/url?url=https://t.me/{BOT_USERNAME}?startapp={room_code}&text=Men%20bilan%20Shashka%20o'yna!",
+                    url=f"https://t.me/share/url?url={share_link}&text=Men%20bilan%20Shashka%20o'yna!",
                 )
             ],
         ]
     )
     await message.answer(
-        f"♟️ <b>Shashka O'yini</b>\n\n"
+        f"♟️ <b>Shashka Arena</b>\n\n"
         f"Xona kodi: <code>{room_code}</code>\n"
-        f"O'yinni boshlash uchun quyidagi tugmani bosing yoki havolani do'stingizga yuboring:",
+        f"O'yinni boshlash uchun pastdagi tugmani bosing yoki do'stingizga taklif yuboring:",
         reply_markup=kb,
         parse_mode="HTML",
     )
@@ -72,24 +128,26 @@ async def cmd_start(message: Message):
 async def cmd_group_shashka(message: Message):
     room_code = gen_room_code()
     user = message.from_user
-    group_lobbies[room_code] = {
-        "white": (user.id, user.full_name),
-        "black": None,
-    }
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="⚫ Qo'shilish (2-o'yinchi)", callback_data=f"join:{room_code}")],
-            [InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")],
-        ]
-    )
-    await message.answer(
+    sent = await message.answer(
         f"♟️ <b>Guruh Shashka O'yini</b>\n"
         f"🆔 Xona: <code>{room_code}</code>\n\n"
         f"⚪ 1-o'yinchi: <b>{user.full_name}</b>\n"
-        f"⚫ 2-o'yinchi: <i>Kutilmoqda...</i>",
-        reply_markup=kb,
+        f"⚫ 2-o'yinchi: <i>Kutilmoqda...</i>\n\n"
+        f"📢 Holat: <i>{user.full_name} yangi o'yin boshladi!</i>",
+        reply_markup=InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="⚫ Dushman bo'lib kirish (2-o'yinchi)", callback_data=f"join:{room_code}")],
+                [InlineKeyboardButton(text="🚀 O'yinni ochish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")],
+            ]
+        ),
         parse_mode="HTML",
     )
+    group_lobbies[room_code] = {
+        "chat_id": sent.chat.id,
+        "message_id": sent.message_id,
+        "white": (user.id, user.full_name),
+        "black": None,
+    }
 
 
 @router.callback_query(F.data.startswith("join:"))
@@ -109,21 +167,8 @@ async def cb_join_group(callback: CallbackQuery):
         return
 
     lobby["black"] = (user.id, user.full_name)
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="🚀 O'yinga kirish (Mini App)", url=f"https://t.me/{BOT_USERNAME}?startapp={room_code}")]
-        ]
-    )
-    await callback.message.edit_text(
-        f"♟️ <b>Guruh Shashka O'yini — Tayyor!</b>\n"
-        f"🆔 Xona: <code>{room_code}</code>\n\n"
-        f"⚪ 1-o'yinchi: <b>{lobby['white'][1]}</b>\n"
-        f"⚫ 2-o'yinchi: <b>{lobby['black'][1]}</b>\n\n"
-        f"Ikkala o'yinchi ham pastdagi tugma orqali o'yinni ochishi mumkin:",
-        reply_markup=kb,
-        parse_mode="HTML",
-    )
-    await callback.answer("Siz 2-o'yinchi sifatida qo'shildingiz!")
+    await update_group_lobby_message(room_code, f"{user.full_name} o'yinga qo'shildi! Mini Appni oching.")
+    await callback.answer("Siz 2-o'yinchi sifatida qo'shildingiz! Mini Appni oching.")
 
 
 @router.inline_query()
@@ -147,18 +192,33 @@ async def inline_challenge(query: InlineQuery):
     await query.answer([result], cache_time=1, is_personal=True)
 
 
+@router.pre_checkout_query()
+async def process_pre_checkout(pre_checkout_query: PreCheckoutQuery):
+    await pre_checkout_query.answer(ok=True)
+
+
+@router.message(F.successful_payment)
+async def process_successful_payment(message: Message):
+    uid = str(message.from_user.id)
+    prof = players_db.setdefault(uid, {"vip": False, "points": 0, "wins": 0, "losses": 0})
+    prof["vip"] = True
+    prof["points"] = max(prof.get("points", 0), 500)
+    save_players(players_db)
+    await message.answer("⭐ Tabriklaymiz! VIP Rank tizimi ochildi (Mis → Briliant).")
+
+
 # --- FastAPI + Bot Lifespan ---
 bot_task = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    global bot_task
+    global bot_task, bot_instance
     if BOT_TOKEN:
-        bot = Bot(token=BOT_TOKEN)
+        bot_instance = Bot(token=BOT_TOKEN)
         dp = Dispatcher()
         dp.include_router(router)
-        bot_task = asyncio.create_task(dp.start_polling(bot))
+        bot_task = asyncio.create_task(dp.start_polling(bot_instance))
     yield
     if bot_task:
         bot_task.cancel()
@@ -169,29 +229,103 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get("/")
 async def serve_mini_app():
-    return FileResponse("index.html", media_type="text/html")
+    with open("index.html", "r", encoding="utf-8") as f:
+        html = f.read()
+    inject = f'<script>window.__BOT_USERNAME__ = "{BOT_USERNAME}";</script></head>'
+    html = html.replace("</head>", inject, 1)
+    return HTMLResponse(content=html)
+
+
+@app.get("/api/create_vip_invoice")
+async def create_vip_invoice(user_id: int = 0):
+    if not bot_instance:
+        return JSONResponse({"error": "Bot ulanmagan"}, status_code=400)
+    try:
+        link = await bot_instance.create_invoice_link(
+            title="Shashka Arena VIP Rank",
+            description="Mis, Kumush, Oltin, Olmos va Briliant (10 000 achko) ranklarini oching!",
+            payload=f"vip:{user_id}",
+            currency="XTR",
+            prices=[LabeledPrice(label="VIP Rank", amount=50)],
+        )
+        return {"invoice_url": link}
+    except Exception as e:
+        return JSONResponse({"error": str(e)}, status_code=500)
+
+
+@app.websocket("/ws/matchmake")
+async def ws_matchmake(websocket: WebSocket, name: str = "O'yinchi"):
+    await websocket.accept()
+    entry = {"ws": websocket, "name": name}
+    match_queue.append(entry)
+    try:
+        if len(match_queue) >= 2:
+            p1 = match_queue.pop(0)
+            p2 = match_queue.pop(0)
+            code = gen_room_code()
+            await p1["ws"].send_text(json.dumps({"type": "matched", "room": code, "color": "w"}))
+            await p2["ws"].send_text(json.dumps({"type": "matched", "room": code, "color": "b"}))
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        if entry in match_queue:
+            match_queue.remove(entry)
 
 
 @app.websocket("/ws/{room_id}")
-async def websocket_endpoint(websocket: WebSocket, room_id: str, name: str = "O'yinchi", color: str = "w"):
+async def websocket_endpoint(
+    websocket: WebSocket,
+    room_id: str,
+    name: str = "O'yinchi",
+    color: str = "w",
+    uid: str = "0",
+    vip: int = 0,
+    pts: int = 0,
+    sticker: str = "",
+):
     await websocket.accept()
     room_id = room_id.upper()
     peers = rooms.setdefault(room_id, [])
-    conn = {"ws": websocket, "name": name, "color": color}
+
+    saved = players_db.get(uid, {})
+    is_vip = bool(vip) or bool(saved.get("vip", False))
+    real_pts = saved.get("points", pts)
+
+    conn = {
+        "ws": websocket,
+        "name": name,
+        "color": color,
+        "uid": uid,
+        "vip": is_vip,
+        "points": real_pts,
+        "wins": saved.get("wins", 0),
+        "losses": saved.get("losses", 0),
+        "sticker": sticker,
+    }
     peers.append(conn)
 
-    # Notify existing peers
     for p in peers:
         if p["ws"] is not websocket:
             try:
-                await p["ws"].send_text(json.dumps({"type": "peer_joined", "name": name, "color": color}))
-                await websocket.send_text(json.dumps({"type": "peer_joined", "name": p["name"], "color": p["color"]}))
+                await p["ws"].send_text(json.dumps({"type": "peer_joined", **{k: v for k, v in conn.items() if k != "ws"}}))
+                await websocket.send_text(json.dumps({"type": "peer_joined", **{k: v for k, v in p.items() if k != "ws"}}))
             except Exception:
                 pass
+
+    if len(peers) >= 2 and room_id in group_lobbies:
+        asyncio.create_task(update_group_lobby_message(room_id, "🟢 O'yin boshlandi!"))
 
     try:
         while True:
             raw = await websocket.receive_text()
+            data = json.loads(raw)
+            if data.get("type") == "ping":
+                await websocket.send_text(json.dumps({"type": "pong", "t": data.get("t")}))
+                continue
+            if data.get("type") == "game_over" and room_id in group_lobbies:
+                reason = data.get("reason", "O'yin tugadi")
+                asyncio.create_task(update_group_lobby_message(room_id, f"🏁 {reason}"))
+
             for p in list(peers):
                 if p["ws"] is not websocket:
                     try:
@@ -201,5 +335,10 @@ async def websocket_endpoint(websocket: WebSocket, room_id: str, name: str = "O'
     except WebSocketDisconnect:
         if conn in peers:
             peers.remove(conn)
+        for p in list(peers):
+            try:
+                await p["ws"].send_text(json.dumps({"type": "peer_left"}))
+            except Exception:
+                pass
         if not peers:
             rooms.pop(room_id, None)
